@@ -4,6 +4,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaxObjectController;
+use App\Http\Controllers\EksporLaporanController;
+use App\Http\Controllers\VendorController;
+use App\Http\Controllers\ProfilPerusahaanController;
 
 Route::get('/', function () {
     return view('welcome');
