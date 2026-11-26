@@ -68,29 +68,66 @@ document.addEventListener('alpine:init', () => {
                 }
 
                 const header = [
-                    'No Invoice', 'Tanggal', 'Klien/Vendor', 'NPWP', 'Jenis PPh', 'Kode Objek',
-                    'Nilai DPP', 'PPN', 'Total Tagihan', 'Tarif', 'Potongan PPh', 'Bersih Ditransfer', 'Status',
+                    'No Invoice',
+                    'Tanggal Invoice',
+                    'Masa Pajak',
+                    'Nama Pemotong',
+                    'NPWP Pemotong',
+                    'Nama Klien / Vendor',
+                    'NPWP/TIN Klien',
+                    'Jenis PPh',
+                    'Kode Objek Pajak (KOP)',
+                    'Nama Objek Pajak',
+                    'Nilai Pokok Tagihan / DPP',
+                    'Tarif PPN (%)',
+                    'Nilai PPN (IDR)',
+                    'Total Tagihan Bruto',
+                    'Tarif PPh (%)',
+                    'Nilai PPh (IDR)',
+                    'Metode Pembayaran Pajak',
+                    'Jumlah Bersih Ditransfer',
+                    'Fasilitas Perpajakan',
+                    'Status Pembayaran',
                 ];
 
-                const lines = [header.join(';')];
+                const escapeCsv = (val) => {
+                    const str = String(val ?? '-');
+                    return `"${str.replace(/"/g, '""')}"`;
+                };
+
+                const lines = [header.map(escapeCsv).join(',')];
 
                 rows.forEach((r) => {
-                    const totalTagihan = r.dppRaw + r.ppnRaw;
+                    const dpp = Number(r.dppRaw ?? 0);
+                    const ppn = Number(r.ppnRaw ?? 0);
+                    const totalBruto = Number(r.totalBrutoRaw ?? (dpp + ppn));
+                    const tarifPph = r.tarifPph ?? r.tarifDisplay ?? 0;
+                    const potongan = Number(r.potonganRaw ?? 0);
+                    const bersih = Number(r.bersihRaw ?? 0);
+                    const masaPajak = r.masaPajakLengkap ?? `${r.masaBulan || ''} ${r.tahun || ''}`.trim();
+
                     lines.push([
-                        r.noInvoice,
-                        r.tanggalISO,
-                        r.klien,
-                        r.npwp,
-                        r.jenisPphDisplay,
-                        r.kopCode,
-                        r.dppRaw,
-                        r.ppnRaw,
-                        totalTagihan,
-                        r.tarifDisplay,
-                        r.potonganRaw,
-                        r.bersihRaw,
-                        r.status,
-                    ].join(';'));
+                        r.noInvoice ?? '-',
+                        r.tanggalISO ?? '-',
+                        masaPajak || '-',
+                        r.namaPemotong ?? '-',
+                        r.npwpPemotong ?? '-',
+                        r.klien ?? '-',
+                        r.npwp ?? '-',
+                        r.jenisPphDisplay ?? '-',
+                        r.kopCode ?? '-',
+                        r.namaObjek ?? '-',
+                        dpp,
+                        r.tarifPpn ?? 0,
+                        ppn,
+                        totalBruto,
+                        tarifPph,
+                        potongan,
+                        r.metodePembayaran ?? 'Potong dari Tagihan (Normal)',
+                        bersih,
+                        r.fasilitasPajak ?? 'Tanpa Fasilitas (Tarif Normal)',
+                        r.status ?? '-',
+                    ].map(escapeCsv).join(','));
                 });
 
                 const csvContent = '\ufeff' + lines.join('\r\n');
@@ -110,10 +147,15 @@ document.addEventListener('alpine:init', () => {
 
             bukaCetakPdf() {
                 const params = new URLSearchParams({
-                    masa: this.masaSelected,
-                    tahun: this.tahunPembukuan,
+                    masa: String(this.masaSelected || ''),
+                    tahun: String(this.tahunPembukuan || new Date().getFullYear()),
                 });
-                window.open('/ekspor-laporan/cetak?' + params.toString(), '_blank');
+                const url = '/ekspor-laporan/cetak?' + params.toString();
+
+                const win = window.open(url, '_blank', 'noopener,noreferrer');
+                if (!win) {
+                    window.location.href = url;
+                }
             },
 
         };

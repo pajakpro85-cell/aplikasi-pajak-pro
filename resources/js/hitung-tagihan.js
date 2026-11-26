@@ -123,6 +123,12 @@ document.addEventListener('alpine:init', () => {
         // ===================================================================
         // FORM STATE
         // ===================================================================
+        // Di dalam state form:
+        editId: null,
+        get isEditMode() {
+            return Boolean(this.editId);
+        },
+        
         nomorInvoice: '',
         masaBulanSelected: (() => {
             const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -130,7 +136,7 @@ document.addEventListener('alpine:init', () => {
             return `${monthNames[now.getMonth()]} (Masa ${now.getMonth() + 1})`;
         })(),
         tahunPajakSelected: new Date().getFullYear(),
-        nilaiDPP: 10000000,
+        nilaiDPP: 0,
         perlakuanPPN: 'PPN 11%',
         statusPembayaranSelected: 'Siap Bayar (Approved)',
 
@@ -149,16 +155,32 @@ document.addEventListener('alpine:init', () => {
         // ===================================================================
         // FUNGSI UNTUK MENGIRIM DATA KE BACKEND LARAVEL
         // ===================================================================
+        // Di dalam simpanInvoice():
         async simpanInvoice() {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
             const selectedKop = this.kopList.find(k => k.code === this.kopSelected) || {};
-            const tarif = selectedKop.tarif || 2;
-            const potonganPPh = (this.nilaiDPP * tarif) / 100;
+            const tarif = this.tarifEfektif ?? selectedKop.tarif ?? 2;
+            const potonganPPh = Math.round((this.nilaiDPP * tarif) / 100);
+
+            // Format tanggal ke YYYY-MM-DD agar validasi 'date' di Laravel tidak gagal
+            let tanggalFormatted = null;
+            if (this.selectedDate instanceof Date && !isNaN(this.selectedDate)) {
+                const y = this.selectedDate.getFullYear();
+                const m = String(this.selectedDate.getMonth() + 1).padStart(2, '0');
+                const d = String(this.selectedDate.getDate()).padStart(2, '0');
+                tanggalFormatted = `${y}-${m}-${d}`;
+            } else if (typeof this.selectedDate === 'string' && this.selectedDate) {
+                tanggalFormatted = this.selectedDate.split('T')[0];
+            }
+
+            const isEditing = Boolean(this.editId);
+            const url = isEditing ? `/daftar-tagihan/${this.editId}` : '/simpan-tagihan';
+            const method = isEditing ? 'PUT' : 'POST';
 
             try {
-                const response = await fetch('/simpan-tagihan', {
-                    method: 'POST',
+                const response = await fetch(url, {
+                    method: method,
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
@@ -166,7 +188,7 @@ document.addEventListener('alpine:init', () => {
                     },
                     body: JSON.stringify({
                         nomor_invoice: this.nomorInvoice,
-                        tanggal_invoice: this.selectedDate,
+                        tanggal_invoice: tanggalFormatted,
                         masa_pajak: this.masaBulanSelected,
                         tahun_pajak: this.tahunPajakSelected,
                         nilai_dpp: this.nilaiDPP,
@@ -179,13 +201,14 @@ document.addEventListener('alpine:init', () => {
                         klaster_pph: this.klasterSelected || '23',
                         kode_objek: this.kopSelected || '24-104-01',
                         tarif: tarif,
-                        nilai_pph: potonganPPh
+                        nilai_pph: potonganPPh,
+                        fasilitas_perpajakan: this.fasilitasSelected || 'Tanpa Fasilitas (Tarif Normal)'
                     })
                 });
 
                 const result = await response.json();
                 if (response.ok && result.success) {
-                    alert('Perhitungan invoice berhasil disimpan!');
+                    alert(isEditing ? 'Perubahan tagihan berhasil diperbarui!' : 'Perhitungan invoice berhasil disimpan!');
                     window.location.href = result.redirect || '/daftar-tagihan';
                 } else {
                     alert('Gagal menyimpan data: ' + (result.message || 'Periksa kembali inputan form.'));
@@ -255,10 +278,12 @@ document.addEventListener('alpine:init', () => {
         // Dipanggil setelah initDatePicker() — mengisi form otomatis
         // kalau halaman ini dibuka dari tombol "Edit" di Daftar Tagihan
         // (data dikirim lewat query string, lihat resources/js/daftar-tagihan.js -> editRow()).
+        // Di dalam initFromQuery():
         initFromQuery() {
             const params = new URLSearchParams(window.location.search);
-            if (!params.has('nomorInvoice')) return;
+            if (!params.has('nomorInvoice') && !params.has('editId')) return;
 
+            this.editId = params.get('editId') || null;
             this.nomorInvoice = params.get('nomorInvoice') ?? '';
             this.masaBulanSelected = params.get('masaBulanSelected') ?? this.masaBulanSelected;
             this.tahunPajakSelected = parseInt(params.get('tahunPajakSelected')) || this.tahunPajakSelected;

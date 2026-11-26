@@ -8,27 +8,31 @@ use Illuminate\Http\Request;
 class ProfilPerusahaanController extends Controller
 {
     private function formatProfil($p): array
-    {
-        return [
-            'id'             => $p->id_perusahaan,
-            'namaPerusahaan' => $p->nama_perusahaan ?? '',
-            'npwp'           => $p->npwp ?? '',
-            'alamat'         => $p->alamat ?? '',
-            'namaPejabat'    => $p->nama_pejabat ?? '',
-            'jabatan'        => $p->jabatan ?? '',
-            'metodeDefault'  => $p->metode_default ?? 'Normal',
-        ];
+{
+    if (!$p) {
+        return [];
     }
+
+    return [
+        'id'             => $p->id_perusahaan ?? $p->id,
+        'namaPerusahaan' => $p->nama_perusahaan ?? '',
+        'npwp'           => $p->npwp ?? '',
+        'alamat'         => $p->alamat ?? '',
+        'namaPejabat'    => $p->nama_pejabat ?? '',
+        'jabatan'        => $p->jabatan ?? '',
+        'metodeDefault'  => $p->metode_default ?? 'Normal',
+    ];
+}
 
     public function index()
-    {
-        $profiles = ProfilPerusahaan::orderBy('id_perusahaan', 'desc')
-            ->get()
-            ->map(fn ($p) => $this->formatProfil($p->id))
-            ->values();
+{
+    $profiles = ProfilPerusahaan::orderBy('id_perusahaan', 'desc')
+        ->get()
+        ->map(fn ($p) => $this->formatProfil($p)) // Kirim objek model $p langsung
+        ->values();
 
-        return view('pengaturan.pemotong-pajak', compact('profiles'));
-    }
+    return view('pengaturan.pemotong-pajak', compact('profiles'));
+}
 
     public function store(Request $request)
     {

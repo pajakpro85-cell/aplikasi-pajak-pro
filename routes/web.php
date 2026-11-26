@@ -7,6 +7,7 @@ use App\Http\Controllers\TaxObjectController;
 use App\Http\Controllers\EksporLaporanController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\ProfilPerusahaanController;
+use App\Models\Invoice;
 
 Route::get('/', function () {
     return view('welcome');
@@ -33,7 +34,17 @@ Route::post('/simpan-tagihan', [InvoiceController::class, 'store'])
     ->name('tagihan.store');
 
 Route::get('/daftar-tagihan', [InvoiceController::class, 'index'])->name('daftar-tagihan');
-Route::get('/cetak-slip/{id}', fn ($id) => view('cetak-slip.index', compact('id')));
+Route::get('/cetak-slip/{id}', function ($id) {
+    $invoice = Invoice::with(['vendor', 'taxObject.taxCluster'])
+        ->find($id);
+
+    return view('cetak-slip.index', compact('id', 'invoice'));
+})->name('cetak-slip.show');
+
+Route::delete('/daftar-tagihan/{invoice}', [InvoiceController::class, 'destroy'])
+    ->name('tagihan.destroy');
+Route::put('/daftar-tagihan/{invoice}', [InvoiceController::class, 'update'])
+    ->name('tagihan.update');
 
 Route::get('/rekapitulasi', fn () => view('rekapitulasi.objek-pajak'));
 // 2 route di bawah ini nanti dibuatkan viewnya setelah kamu kirim desainnya
@@ -42,8 +53,6 @@ Route::get('/rekapitulasi/lawan-transaksi', fn () => view('rekapitulasi.lawan-tr
 
 Route::get('/ekspor-laporan', [EksporLaporanController::class, 'index'])->name('ekspor-laporan.index');
 Route::get('/ekspor-laporan/cetak', [EksporLaporanController::class, 'cetak'])->name('ekspor-laporan.cetak');
-
-Route::get('/asisten-pajak-ai', fn () => view('asisten-pajak-ai.index'));
 
 Route::get('/pengaturan/pemotong-pajak', [ProfilPerusahaanController::class, 'index'])->name('pengaturan.pemotong-pajak');
 Route::post('/pengaturan/pemotong-pajak', [ProfilPerusahaanController::class, 'store'])->name('pengaturan.pemotong-pajak.store');

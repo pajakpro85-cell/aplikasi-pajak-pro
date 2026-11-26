@@ -1,5 +1,5 @@
 <x-app-layout>
-
+<meta name="csrf-token" content="{{ csrf_token() }}">
     <div class="h-screen w-full flex overflow-hidden bg-slate-50">
 
         {{-- ================= SIDEBAR ================= --}}
@@ -185,14 +185,14 @@
                                 <template x-for="row in filteredList" :key="row.id">
                                     <tr class="hover:bg-slate-50/60 transition">
                                         <td class="px-6 py-4 whitespace-nowrap">
-    <div class="flex flex-col gap-0.5">
-        {{-- Baris 1: Nomor Invoice --}}
-        <a href="#" class="text-blue-600 font-mono text-[13px] font-medium" x-text="row.noInvoice"></a>
-        
-        {{-- Baris 2: Tanggal & Masa Pajak --}}
-        <p class="text-xs text-slate-400 font-mono" x-text="row.tanggalDisplay + ' • ' + row.masaDisplay"></p>
-    </div>
-</td>
+                                        <div class="flex flex-col gap-0.5">
+                                            {{-- Baris 1: Nomor Invoice --}}
+                                            <a href="#" class="text-blue-600 font-mono text-[13px] font-medium" x-text="row.noInvoice"></a>
+                                            
+                                            {{-- Baris 2: Tanggal & Masa Pajak --}}
+                                            <p class="text-xs text-slate-400 font-mono" x-text="row.tanggalDisplay + ' • ' + row.masaDisplay"></p>
+                                        </div>
+                                    </td>
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-2.5">
                                                 <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -360,15 +360,16 @@
 
                                         <div class="my-3 border-t border-slate-200"></div>
 
-                                        <div class="space-y-1.5 text-[13px]">
-                                            <div class="flex items-center justify-between">
-                                                <span class="text-slate-500">Nilai Pokok Tagihan (DPP):</span>
-                                                <span class="font-mono font-semibold text-slate-800" x-text="detailRow.dppDisplay"></span>
-                                            </div>
-                                            <div class="flex items-center justify-between" x-show="detailRow.ppnRaw > 0">
-                                                <span class="text-emerald-600">PPN Masukan (11%):</span>
-                                                <span class="font-mono font-semibold text-emerald-600" x-text="'+ ' + formatIDR(detailRow.ppnRaw)"></span>
-                                            </div>
+                                        {{-- Baris Nilai Pokok (DPP) yang sudah ada --}}
+                                        <div class="flex items-center justify-between text-xs text-slate-600">
+                                            <span>Nilai Pokok Tagihan (DPP):</span>
+                                            <span class="font-mono text-slate-800" x-text="formatIDR(detailRow.dppRaw)"></span>
+                                        </div>
+
+                                        {{-- TAMBAHKAN INI: Baris PPN Masukan --}}
+                                        <div x-show="detailRow.ppnRaw > 0" class="flex items-center justify-between text-xs text-slate-600 mt-1.5">
+                                            <span x-text="'PPN Masukan (' + (detailRow.ppnPersen || (detailRow.perlakuanPPN === 'PPN 12%' ? 12 : (detailRow.perlakuanPPN === 'PPN 11%' ? 11 : 0))) + '%):'"></span>
+                                            <span class="font-mono text-emerald-600" x-text="'+ ' + formatIDR(detailRow.ppnRaw)"></span>
                                         </div>
 
                                         <div class="my-3 border-t border-slate-200"></div>
@@ -419,19 +420,16 @@
                                     <div class="my-4 border-t border-slate-100"></div>
 
                                     {{-- Footer: Penandatangan & Status --}}
-                                    <div class="flex items-end justify-between gap-4 flex-wrap pb-1">
+                                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-end justify-between gap-4 text-xs">
                                         <div>
-                                            <p class="text-xs text-slate-500">Penandatangan: <span class="font-semibold text-slate-700" x-text="penandatangan.nama"></span></p>
-                                            <p class="text-xs text-slate-400 mt-0.5">Jabatan: <span x-text="penandatangan.jabatan"></span></p>
+                                            <p class="text-slate-400">Penandatangan: <span class="font-semibold text-slate-700" x-text="penandatangan?.nama || '-'"></span></p>
+                                            <p class="text-slate-400 mt-0.5">Jabatan: <span class="text-slate-600" x-text="penandatangan?.jabatan || '-'"></span></p>
                                         </div>
                                         <div class="text-right">
-                                            <p class="text-xs text-slate-500">
-                                                Status: <span class="font-semibold" :class="detailRow.status === 'Sudah Dibayar & Dipotong' ? 'text-emerald-600' : 'text-blue-600'" x-text="detailRow.status"></span>
-                                            </p>
-                                            <p class="text-xs text-slate-400 mt-0.5">Tgl Catat: <span x-text="detailRow.tglCatat"></span></p>
+                                            <p class="text-slate-400">Status: <span class="font-semibold text-blue-600" x-text="detailRow.status"></span></p>
+                                            <p class="text-slate-400 font-mono mt-0.5">Tgl Catat: <span x-text="detailRow.tglCatat || detailRow.tanggalISO || '-'"></span></p>
                                         </div>
                                     </div>
-
                                 </div>
                             </div>
                         </template>
@@ -441,23 +439,24 @@
                 {{-- ================= MODAL: KONFIRMASI HAPUS ================= --}}
                 <div x-show="confirmDeleteId !== null" x-cloak
                     class="fixed inset-0 z-50 flex items-center justify-center px-4"
-                    style="background-color: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px);"
-                    x-transition:enter="transition ease-out duration-150"
-                    x-transition:enter-start="opacity-0"
-                    x-transition:enter-end="opacity-100"
-                    x-transition:leave="transition ease-in duration-100"
-                    x-transition:leave-start="opacity-100"
-                    x-transition:leave-end="opacity-0">
+                    style="background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);">
                     <div @click.away="cancelDelete()"
-                        class="bg-white rounded-2xl p-6 w-full max-w-sm text-center"
-                        style="border: 1px solid #D9D9D9;"
-                        x-transition:enter="transition ease-out duration-150"
-                        x-transition:enter-start="opacity-0 scale-95"
-                        x-transition:enter-end="opacity-100 scale-100">
-                        <p class="text-base font-semibold text-slate-800 mb-6">Yakin ingin menghapus data ini?</p>
-                        <div class="flex items-center justify-center gap-8">
-                            <button type="button" @click="deleteConfirmed()" class="text-sm font-semibold" style="color:#DC2626">Hapus</button>
-                            <button type="button" @click="cancelDelete()" class="text-sm font-semibold" style="color:#0F172A">Batal</button>
+                        class="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl border border-slate-200">
+                        <h3 class="text-base font-bold text-slate-900">Hapus Data Tagihan?</h3>
+                        <p class="text-sm text-slate-500 mt-1.5">
+                            Data perhitungan tagihan yang dihapus tidak dapat dikembalikan. Yakin ingin melanjutkan?
+                        </p>
+
+                        <div class="flex items-center justify-end gap-2.5 mt-6">
+                            <button type="button" @click="cancelDelete()"
+                                class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                                Batal
+                            </button>
+                            <button type="button" @click="deleteConfirmed()" :disabled="isDeleting"
+                                class="rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 transition text-white text-sm font-semibold px-4 py-2">
+                                <span x-show="!isDeleting">Ya, Hapus</span>
+                                <span x-show="isDeleting" x-cloak>Menghapus...</span>
+                            </button>
                         </div>
                     </div>
                 </div>

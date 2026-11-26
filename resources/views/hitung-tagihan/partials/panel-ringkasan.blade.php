@@ -18,7 +18,7 @@
             <span class="font-mono font-semibold text-white" x-text="formatIDR(nilaiDPP)"></span>
         </div>
         <div class="flex items-center justify-between">
-            <span class="text-slate-400">PPN Masukan 11%</span>
+            <span class="text-slate-400">PPN Masukan <span x-text="ppnPersen + '%'"></span></span>
             <span class="font-mono font-semibold text-emerald-400" x-text="'+ ' + formatIDR(ppnMasukan)"></span>
         </div>
     </div>
@@ -32,7 +32,9 @@
             <span class="font-mono font-semibold text-white" x-text="formatIDR(totalTagihan)"></span>
         </div>
         <div class="flex items-center justify-between">
-            <span class="text-slate-400">Potongan PPh Pasal <span x-text="selectedKlaster.code"></span></span>
+            <span class="text-slate-400">
+            Potongan PPh Pasal <span x-text="selectedKlaster.code"></span> (<span x-text="tarifEfektif"></span>%)
+            </span>
             <span class="font-mono font-semibold text-red-400" x-text="'- ' + formatIDR(potonganPPh)"></span>
         </div>
     </div>
@@ -65,9 +67,16 @@
         </div>
     </div>
 
-    {{-- Simpan --}}
-    <button type="button" class="w-full mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 transition text-white text-sm font-semibold py-3">
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-        Simpan ke Rekapitulasi Tagihan
+   <div class="mt-6">
+    <button type="button"
+        @click="simpanInvoice()"
+        class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 transition text-white text-sm font-semibold py-3 shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        <span x-text="isEditMode ? 'Perbarui Data Tagihan' : 'Simpan ke Rekapitulasi Tagihan'"></span>
     </button>
+</div>
 </div>

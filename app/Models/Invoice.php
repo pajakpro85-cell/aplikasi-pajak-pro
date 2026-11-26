@@ -23,6 +23,10 @@ class Invoice extends Model
         'status_pembayaran',
         'keterangan_pekerjaan',
         'fasilitas_perpajakan',
+        'object_id',
+        'tarif',
+        'nilai_pph',
+        'metode_beban',
     ];
 
     protected function casts(): array
@@ -30,6 +34,8 @@ class Invoice extends Model
         return [
             'tanggal_invoice' => 'date',
             'nilai_dpp' => 'decimal:2',
+            'tarif' => 'decimal:2',
+            'nilai_pph' => 'decimal:2',
         ];
     }
 
@@ -42,30 +48,39 @@ class Invoice extends Model
         );
     }
 
+    public function taxObject(): BelongsTo
+    {
+        return $this->belongsTo(
+            TaxObject::class,
+            'object_id',
+            'id_object'
+        );
+    }
+
     public function invoiceTaxes(): HasMany
     {
         return $this->hasMany(
-        InvoiceTax::class,
-        'invoice_id',
-        'id_invoice'
+            InvoiceTax::class,
+            'invoice_id',
+            'id_invoice'
         );
     }
 
     public function payments(): HasMany
     {
         return $this->hasMany(
-        Payment::class,
-        'invoice_id',
-        'id_invoice'
+            Payment::class,
+            'invoice_id',
+            'id_invoice'
         );
     }
 
     public function journalEntries(): HasMany
     {
         return $this->hasMany(
-        JournalEntry::class,
-        'invoice_id',
-        'id_invoice'
+            JournalEntry::class,
+            'invoice_id',
+            'id_invoice'
         );
     }
 }
