@@ -2,11 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TaxObjectController;
 use App\Http\Controllers\EksporLaporanController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\ProfilPerusahaanController;
+use App\Http\Controllers\RekapitulasiController;
 use App\Models\Invoice;
 
 Route::get('/', function () {
@@ -22,9 +24,11 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
-Route::get('/dashboard', function () {
-    return view('dashboard.index');
-})->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+Route::get('/rekapitulasi', [RekapitulasiController::class, 'objekPajak'])->name('rekapitulasi.objek-pajak');
+Route::get('/rekapitulasi/klaster-pph', [RekapitulasiController::class, 'klasterPph'])->name('rekapitulasi.klaster-pph');
+Route::get('/rekapitulasi/lawan-transaksi', [RekapitulasiController::class, 'lawanTransaksi'])->name('rekapitulasi.lawan-transaksi');
 
 Route::get('/hitung-tagihan', function () {
     return view('hitung-tagihan.index');
@@ -46,10 +50,10 @@ Route::delete('/daftar-tagihan/{invoice}', [InvoiceController::class, 'destroy']
 Route::put('/daftar-tagihan/{invoice}', [InvoiceController::class, 'update'])
     ->name('tagihan.update');
 
-Route::get('/rekapitulasi', fn () => view('rekapitulasi.objek-pajak'));
-// 2 route di bawah ini nanti dibuatkan viewnya setelah kamu kirim desainnya
-Route::get('/rekapitulasi/klaster-pph', fn () => view('rekapitulasi.klaster-pph'));
-Route::get('/rekapitulasi/lawan-transaksi', fn () => view('rekapitulasi.lawan-transaksi'));
+
+Route::get('/rekapitulasi', [RekapitulasiController::class, 'objekPajak'])->name('rekapitulasi.objek-pajak');
+Route::get('/rekapitulasi/klaster-pph', [RekapitulasiController::class, 'klasterPph'])->name('rekapitulasi.klaster-pph');
+Route::get('/rekapitulasi/lawan-transaksi', [RekapitulasiController::class, 'lawanTransaksi'])->name('rekapitulasi.lawan-transaksi');
 
 Route::get('/ekspor-laporan', [EksporLaporanController::class, 'index'])->name('ekspor-laporan.index');
 Route::get('/ekspor-laporan/cetak', [EksporLaporanController::class, 'cetak'])->name('ekspor-laporan.cetak');

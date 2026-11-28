@@ -1,10 +1,120 @@
 document.addEventListener('alpine:init', () => {
+    const formatIDR = (val) => 'IDR ' + Number(val || 0).toLocaleString('id-ID');
 
-    Alpine.data('rekapObjekPajakPage', () => ({
+    const getDpp = (inv) => Number(inv.nilai_dpp ?? inv.dpp ?? 0);
+    const getPph = (inv) => Number(inv.nilai_pph ?? inv.potongan_pph ?? 0);
 
-        // ===================================================================
-        // FILTER MASA & TAHUN
-        // ===================================================================
+    const getTaxObject = (inv) => inv.tax_object || inv.taxObject || {};
+    const getTaxCluster = (inv) => {
+        const obj = getTaxObject(inv);
+        return obj.tax_cluster || obj.taxCluster || inv.tax_cluster || inv.taxCluster || {};
+    };
+
+    const getKodeObjek = (inv) => {
+        const obj = getTaxObject(inv);
+        return inv.kode_objek || obj.kode_objek || '-';
+    };
+
+    const getNamaObjek = (inv) => {
+        const obj = getTaxObject(inv);
+        return obj.nama_objek || obj.deskripsi || inv.keterangan_pekerjaan || '-';
+    };
+
+    const getPpn = (inv) => {
+        const dpp = getDpp(inv);
+        const val = String(inv.perlakuan_ppn || '').toLowerCase().trim();
+        if (val === 'ppn_11' || val.includes('11')) return Math.round(dpp * 0.11);
+        if (val === 'ppn_12' || val.includes('12')) return Math.round(dpp * 0.12);
+        return 0;
+    };
+
+    const getTotalTagihan = (inv) => getDpp(inv) + getPpn(inv);
+    const getTransferBersih = (inv) => getTotalTagihan(inv) - getPph(inv);
+
+    const getTahun = (inv) => {
+        if (inv.tahun_pajak) return parseInt(inv.tahun_pajak, 10);
+        const tgl = inv.tanggal_invoice || inv.created_at || '';
+        const y = parseInt(String(tgl).slice(0, 4), 10);
+        return isNaN(y) ? new Date().getFullYear() : y;
+    };
+
+    const getMasaLabel = (inv) => {
+        const months = [
+            'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
+            'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
+            'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)',
+        ];
+        if (inv.masa_pajak !== undefined && inv.masa_pajak !== null && inv.masa_pajak !== '') {
+            const raw = String(inv.masa_pajak).trim();
+            if (/^([1-9]|1[0-2])$/.test(raw)) {
+                return months[parseInt(raw, 10) - 1];
+            }
+            const numMatch = raw.match(/\b([1-9]|1[0-2])\b/);
+            if (numMatch) return months[parseInt(numMatch[1], 10) - 1] || raw;
+            return raw;
+        }
+        const tgl = inv.tanggal_invoice || '';
+        const m = parseInt(String(tgl).slice(5, 7), 10);
+        return m >= 1 && m <= 12 ? months[m - 1] : months[new Date().getMonth()];
+    };
+
+    const getKlasterCode = (inv) => {
+        const cluster = getTaxCluster(inv);
+        const kodeObjek = String(getKodeObjek(inv));
+        const raw = String(
+            cluster.nama_cluster ||
+            inv.klaster_pph ||
+            inv.jenis_pph ||
+            ''
+        ).toLowerCase();
+
+        if (raw.includes('26') || kodeObjek.startsWith('27-')) return '26';
+        if (raw.includes('4(2)') || raw.includes('4 ayat') || raw.includes('final') || kodeObjek.startsWith('28-')) return '4(2)';
+        if (raw.includes('22') || kodeObjek.startsWith('22-')) return '22';
+        if (raw.includes('15') || kodeObjek.startsWith('25-')) return '15';
+        if (raw.includes('23') || kodeObjek.startsWith('24-')) return '23';
+        return '23';
+    };
+
+    const getKlasterDisplay = (invOrCode) => {
+        if (typeof invOrCode === 'object' && invOrCode !== null) {
+            const cluster = getTaxCluster(invOrCode);
+            if (cluster.nama_cluster) return cluster.nama_cluster;
+            invOrCode = getKlasterCode(invOrCode);
+        }
+        const map = {
+            '23': 'PPh Pasal 23',
+            '4(2)': 'PPh Pasal 4 ayat (2)',
+            '22': 'PPh Pasal 22',
+            '15': 'PPh Pasal 15',
+            '26': 'PPh Pasal 26',
+        };
+        return map[invOrCode] || `PPh Pasal ${invOrCode}`;
+    };
+
+    const REKAP_FILTER_KEY = 'taxcalc_rekap_filter_v1';
+
+    const loadSavedRekapFilter = () => {
+        try {
+            const raw = localStorage.getItem(REKAP_FILTER_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return null;
+        }
+    };
+
+    const saveRekapFilter = (masaSelected, tahunSelected) => {
+        try {
+            localStorage.setItem(
+                REKAP_FILTER_KEY,
+                JSON.stringify({ masaSelected, tahunSelected })
+            );
+        } catch (_) {}
+    };
+
+    // 1. TAB OBJEK PAJAK (MASA)
+    Alpine.data('rekapObjekPajakPage', (invoices = []) => ({
+        invoices,
         masaBulanList: [
             'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
             'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
@@ -13,171 +123,266 @@ document.addEventListener('alpine:init', () => {
         tahunList: [2024, 2025, 2026, 2027],
         masaSelected: 'Agustus (Masa 8)',
         tahunSelected: 2026,
+        open: { masa: false, tahun: false },
 
-        open: {
-            masa: false,
-            tahun: false,
+        init() {
+            const saved = loadSavedRekapFilter();
+            if (saved?.masaSelected) this.masaSelected = saved.masaSelected;
+            if (saved?.tahunSelected) this.tahunSelected = Number(saved.tahunSelected);
+            saveRekapFilter(this.masaSelected, this.tahunSelected);
+
+            this.$watch('masaSelected', (val) => saveRekapFilter(val, this.tahunSelected));
+            this.$watch('tahunSelected', (val) => saveRekapFilter(this.masaSelected, Number(val)));
         },
 
         toggle(key) {
-            const wasOpen = this.open[key];
-            Object.keys(this.open).forEach((k) => (this.open[k] = false));
-            this.open[key] = !wasOpen;
+            const next = !this.open[key];
+            this.open.masa = false;
+            this.open.tahun = false;
+            this.open[key] = next;
         },
-
         closeAll() {
-            Object.keys(this.open).forEach((k) => (this.open[k] = false));
+            this.open.masa = false;
+            this.open.tahun = false;
         },
 
         get masaLabelPendek() {
-            return this.masaSelected.split(' (')[0];
+            return String(this.masaSelected || '').split(' (')[0];
         },
 
-        // ===================================================================
-        // DUMMY DATA (nanti disambungkan ke backend, mengikuti filter masa/tahun)
-        // ===================================================================
-        totalPotonganPPh: 'IDR 47.940.000',
-        totalTagihanPokok: 'IDR 625.000.000',
-        totalTransferBersih: 'IDR 646.010.000',
-        jumlahKlienVendor: 4,
+        get filteredInvoices() {
+            return (this.invoices || []).filter((inv) => {
+                return getMasaLabel(inv) === this.masaSelected && getTahun(inv) === Number(this.tahunSelected);
+            });
+        },
 
-        kopRows: [
-            {
-                kode: '24-104-01',
-                desk: 'Jasa Manajemen, Jasa Konsultasi, Jasa Teknik & Jasa Lainnya',
-                klaster: 'PPh Pasal 23',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 75.000.000',
-                ppn: 'PPN 11%: RP8.250.000',
-                totalTagihan: 'IDR 83.250.000',
-                potonganPPh: 'IDR 1.500.000',
-                transferBersih: 'IDR 81.750.000',
-            },
-            {
-                kode: '28-402-01',
-                desk: 'Sewa Tanah dan/atau Bangunan (Gedung, Kantor, Ruko, Gudang)',
-                klaster: 'PPh Pasal 4 ayat (2)',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 250.000.000',
-                ppn: 'PPN 11%: RP27.500.000',
-                totalTagihan: 'IDR 277.500.000',
-                potonganPPh: 'IDR 25.000.000',
-                transferBersih: 'IDR 252.500.000',
-            },
-            {
-                kode: '22-101-01',
-                desk: 'Impor Barang Menggunakan API (Angka Pengenal Impor)',
-                klaster: 'PPh Pasal 22',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 120.000.000',
-                ppn: 'PPN 11%: RP13.200.000',
-                totalTagihan: 'IDR 133.200.000',
-                potonganPPh: 'IDR 1.440.000',
-                transferBersih: 'IDR 131.760.000',
-            },
-            {
-                kode: '25-100-02',
-                desk: 'Imbalan Jasa Penerbangan Dalam Negeri (Charter Pesawat)',
-                klaster: 'PPh Pasal 15',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 180.000.000',
-                ppn: null,
-                totalTagihan: 'IDR 180.000.000',
-                potonganPPh: 'IDR 20.000.000',
-                transferBersih: 'IDR 180.000.000',
-            },
-        ],
+        get totalPotonganPPh() {
+            const sum = this.filteredInvoices.reduce((acc, inv) => acc + getPph(inv), 0);
+            return formatIDR(sum);
+        },
 
+        get totalTagihanPokok() {
+            const sum = this.filteredInvoices.reduce((acc, inv) => acc + getDpp(inv), 0);
+            return formatIDR(sum);
+        },
+
+        get totalTransferBersih() {
+            const sum = this.filteredInvoices.reduce((acc, inv) => acc + getTransferBersih(inv), 0);
+            return formatIDR(sum);
+        },
+
+        get jumlahKlienVendor() {
+            const set = new Set();
+            this.filteredInvoices.forEach((inv) => {
+                const nama = inv.vendor?.nama_vendor || inv.vendor?.nama || inv.nama_klien;
+                if (nama) set.add(nama);
+            });
+            return set.size;
+        },
+
+        get kopRows() {
+            const groups = {};
+            this.filteredInvoices.forEach((inv) => {
+                const kode = getKodeObjek(inv);
+                if (!groups[kode]) {
+                    groups[kode] = {
+                        kode,
+                        desk: getNamaObjek(inv),
+                        klaster: getKlasterDisplay(inv),
+                        jumlahTagihan: 0,
+                        dppSum: 0,
+                        ppnSum: 0,
+                        totalSum: 0,
+                        pphSum: 0,
+                        bersihSum: 0,
+                    };
+                }
+                groups[kode].jumlahTagihan += 1;
+                groups[kode].dppSum += getDpp(inv);
+                groups[kode].ppnSum += getPpn(inv);
+                groups[kode].totalSum += getTotalTagihan(inv);
+                groups[kode].pphSum += getPph(inv);
+                groups[kode].bersihSum += getTransferBersih(inv);
+            });
+
+            return Object.values(groups).map((g) => ({
+                kode: g.kode,
+                desk: g.desk,
+                klaster: g.klaster,
+                jumlahTagihan: g.jumlahTagihan,
+                nilaiDPP: formatIDR(g.dppSum),
+                potonganPPh: formatIDR(g.pphSum),
+                transferBersih: formatIDR(g.bersihSum),
+            }));
+        },
     }));
 
-    Alpine.data('rekapLawanTransaksiPage', () => ({
+    // 2. TAB KLASTER PPH
+    Alpine.data('rekapKlasterPphPage', (invoices = []) => {
+        const saved = loadSavedRekapFilter();
+        const months = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        ];
+        const now = new Date();
+        const defaultMasa = `${months[now.getMonth()]} (Masa ${now.getMonth() + 1})`;
 
-        tahunList: [2024, 2025, 2026, 2027],
-        tahunSelected: 2026,
+        return {
+            invoices,
+            masaSelected: saved?.masaSelected || defaultMasa,
+            tahunSelected: saved?.tahunSelected ? Number(saved.tahunSelected) : now.getFullYear(),
 
-        open: {
-            tahun: false,
-        },
+            masterKlaster: [
+                { code: '23', jenis: 'PPh Pasal 23', regulasi: 'UU PPh Pasal 23 / PMK-141/2015' },
+                { code: '4(2)', jenis: 'PPh Pasal 4 ayat (2)', regulasi: 'UU PPh Pasal 4 ayat (2) Final' },
+                { code: '22', jenis: 'PPh Pasal 22', regulasi: 'UU PPh Pasal 22 / PMK-34/2017' },
+                { code: '15', jenis: 'PPh Pasal 15', regulasi: 'UU PPh Pasal 15 Norma Khusus' },
+                { code: '26', jenis: 'PPh Pasal 26', regulasi: 'UU PPh Pasal 26 / P3B Tax Treaty' },
+            ],
 
-        toggle(key) {
-            const wasOpen = this.open[key];
-            Object.keys(this.open).forEach((k) => (this.open[k] = false));
-            this.open[key] = !wasOpen;
-        },
-
-        closeAll() {
-            Object.keys(this.open).forEach((k) => (this.open[k] = false));
-        },
-
-        // Dummy data — nanti diagregasi dari data tagihan sesungguhnya per klien/vendor (year-to-date)
-        klienRows: [
-            {
-                nama: 'CloudScale Technologies Pte. Ltd.',
-                npwp: '02.456.789.1-013.000',
-                negara: null,
-                kategori: 'Badan',
-                klaster: 'PPh Pasal 23',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 75.000.000',
-                ppn: 'PPN 11%: RP8.250.000',
-                totalTagihan: 'IDR 83.250.000',
-                potonganPPh: 'IDR 1.500.000',
-                bersihDitransfer: 'IDR 81.750.000',
+            get periodeLabel() {
+                const bulanPendek = String(this.masaSelected || '').split(' (')[0] || 'Agustus';
+                return `${bulanPendek} ${this.tahunSelected}`;
             },
-            {
-                nama: 'PT Cipta Sarana Bangun Indonesia',
-                npwp: '03.112.233.4-021.000',
-                negara: null,
-                kategori: 'Badan',
-                klaster: 'PPh Pasal 4 ayat (2)',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 250.000.000',
-                ppn: 'PPN 11%: RP27.500.000',
-                totalTagihan: 'IDR 277.500.000',
-                potonganPPh: 'IDR 25.000.000',
-                bersihDitransfer: 'IDR 252.500.000',
-            },
-            {
-                nama: 'PT Samudera Bahtera Nusantara',
-                npwp: '01.998.877.6-044.000',
-                negara: null,
-                kategori: 'Badan',
-                klaster: 'PPh Pasal 22',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 120.000.000',
-                ppn: 'PPN 11%: RP13.200.000',
-                totalTagihan: 'IDR 133.200.000',
-                potonganPPh: 'IDR 1.440.000',
-                bersihDitransfer: 'IDR 131.760.000',
-            },
-            {
-                nama: 'CloudScale Technologies Pte. Ltd.',
-                npwp: 'TAXID-SG-201844919',
-                negara: 'Singapore (SG)',
-                kategori: 'Wajib Pajak Luar Negeri (WPLN)',
-                klaster: 'PPh Pasal 15',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 180.000.000',
-                ppn: null,
-                totalTagihan: 'IDR 180.000.000',
-                potonganPPh: 'IDR 20.000.000',
-                bersihDitransfer: 'IDR 180.000.000',
-            },
-            {
-                nama: 'CV Mitra Logistik Sejahtera',
-                npwp: '07.334.556.7-081.000',
-                negara: null,
-                kategori: 'Badan',
-                klaster: 'PPh Pasal 23',
-                jumlahTagihan: 1,
-                nilaiDPP: 'IDR 45.000.000',
-                ppn: 'PPN 11%: RP4.950.000',
-                totalTagihan: 'IDR 49.950.000',
-                potonganPPh: 'IDR 900.000',
-                bersihDitransfer: 'IDR 49.050.000',
-            },
-        ],
 
-    }));
+            get filteredByPeriode() {
+                return (this.invoices || []).filter((inv) => {
+                    return (
+                        getMasaLabel(inv) === this.masaSelected &&
+                        getTahun(inv) === Number(this.tahunSelected)
+                    );
+                });
+            },
 
+            get klasterRows() {
+                const agg = {};
+                this.masterKlaster.forEach((m) => {
+                    agg[m.code] = {
+                        code: m.code,
+                        jenis: m.jenis,
+                        regulasi: m.regulasi,
+                        jumlah: 0,
+                        dpp: 0,
+                        ppn: 0,
+                        total: 0,
+                        potongan: 0,
+                        bersih: 0,
+                    };
+                });
+
+                this.filteredByPeriode.forEach((inv) => {
+                    const code = getKlasterCode(inv);
+                    if (!agg[code]) return;
+
+                    const cluster = getTaxCluster(inv);
+                    if (cluster.nama_cluster) agg[code].jenis = cluster.nama_cluster;
+                    if (cluster.dasar_regulasi) agg[code].regulasi = cluster.dasar_regulasi;
+
+                    agg[code].jumlah += 1;
+                    agg[code].dpp += getDpp(inv);
+                    agg[code].ppn += getPpn(inv);
+                    agg[code].total += getTotalTagihan(inv);
+                    agg[code].potongan += getPph(inv);
+                    agg[code].bersih += getTransferBersih(inv);
+                });
+
+                return Object.values(agg).map((r) => ({
+                    code: r.code,
+                    jenis: r.jenis,
+                    regulasi: r.regulasi,
+                    jumlah: r.jumlah,
+                    dpp: formatIDR(r.dpp),
+                    potongan: formatIDR(r.potongan),
+                    bersih: formatIDR(r.bersih),
+                }));
+            },
+        };
+    });
+
+    // 3. TAB LAWAN TRANSAKSI / KLIEN (YTD)
+    Alpine.data('rekapLawanTransaksiPage', (invoices = []) => {
+        const saved = loadSavedRekapFilter();
+
+        return {
+            invoices,
+            tahunList: [2024, 2025, 2026, 2027],
+            tahunSelected: saved?.tahunSelected ? Number(saved.tahunSelected) : 2026,
+            open: { tahun: false },
+
+            init() {
+                this.$watch('tahunSelected', (val) => {
+                    const current = loadSavedRekapFilter() || {};
+                    saveRekapFilter(current.masaSelected || 'Agustus (Masa 8)', Number(val));
+                });
+            },
+
+            toggle(key) {
+                this.open[key] = !this.open[key];
+            },
+            closeAll() {
+                this.open.tahun = false;
+            },
+
+            get klienRows() {
+                const groups = {};
+                (this.invoices || [])
+                    .filter((inv) => getTahun(inv) === Number(this.tahunSelected))
+                    .forEach((inv) => {
+                        const vendor = inv.vendor || {};
+                        const nama = vendor.nama_vendor || vendor.nama || inv.nama_klien || 'Klien Umum';
+                        const rawKat = String(
+                            vendor.kategori_wp || vendor.jenis_wp || vendor.kategori || inv.kategori_wp || ''
+                        ).toLowerCase();
+
+                        const isWpln = rawKat.includes('wpln') || rawKat.includes('luar negeri') || getKlasterCode(inv) === '26';
+                        const kategori = isWpln
+                            ? 'Wajib Pajak Luar Negeri (WPLN)'
+                            : (rawKat.includes('pribadi') || rawKat.includes('op') ? 'Orang Pribadi' : 'Badan');
+
+                        const npwp = isWpln
+                            ? (vendor.tax_id_luar_negeri || vendor.tin || vendor.npwp || inv.npwp_klien || '-')
+                            : (vendor.npwp || inv.npwp_klien || '-');
+
+                        const negara = isWpln ? (vendor.negara_domisili || inv.negara_domisili || '') : '';
+                        const klasterLabel = getKlasterDisplay(inv);
+                        const key = `${nama}__${npwp}__${klasterLabel}`;
+
+                        if (!groups[key]) {
+                            groups[key] = {
+                                nama,
+                                npwp,
+                                negara,
+                                kategori,
+                                klaster: klasterLabel,
+                                jumlahTagihan: 0,
+                                dpp: 0,
+                                ppn: 0,
+                                total: 0,
+                                potongan: 0,
+                                bersih: 0,
+                            };
+                        }
+                        groups[key].jumlahTagihan += 1;
+                        groups[key].dpp += getDpp(inv);
+                        groups[key].ppn += getPpn(inv);
+                        groups[key].total += getTotalTagihan(inv);
+                        groups[key].potongan += getPph(inv);
+                        groups[key].bersih += getTransferBersih(inv);
+                    });
+
+                return Object.values(groups).map((g) => ({
+                    nama: g.nama,
+                    npwp: g.npwp,
+                    negara: g.negara,
+                    kategori: g.kategori,
+                    klaster: g.klaster,
+                    jumlahTagihan: g.jumlahTagihan,
+                    nilaiDPP: formatIDR(g.dpp),
+                    totalTagihan: formatIDR(g.total),
+                    potonganPPh: formatIDR(g.potongan),
+                    bersihDitransfer: formatIDR(g.bersih),
+                }));
+            },
+        };
+    });
 });

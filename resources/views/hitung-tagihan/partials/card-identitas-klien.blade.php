@@ -1,7 +1,19 @@
 {{-- ============================================================
      FORM CARD 2 — Identitas Klien / Vendor Lawan Transaksi
      ============================================================ --}}
-<div class="bg-white rounded-2xl border border-slate-200 p-6">
+<div class="bg-white rounded-2xl border border-slate-200 p-6"
+    x-data="{
+        get isWplnKategori() {
+            const v = String(this.kategoriWajibPajakSelected || '').toLowerCase();
+            return v.includes('wpln') || v.includes('luar negeri');
+        }
+    }"
+    x-effect="
+        if (isWplnKategori) {
+            nonNpwp = false;
+            if (!negaraDomisili) negaraDomisili = 'Indonesia (ID)';
+        }
+    ">
 
     <div class="flex items-start gap-3 pb-4 mb-5 border-b border-slate-100">
         <div class="w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
@@ -17,7 +29,7 @@
 
         {{-- Nama Klien / Vendor --}}
         <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">NAMA KLIEN / VENDOR <span x-show="klasterSelected === '26'" x-cloak class="text-red-500">*</span></label>
+            <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">NAMA KLIEN / VENDOR <span x-show="klasterSelected === '26' || isWplnKategori" x-cloak class="text-red-500">*</span></label>
             <input type="text" x-model="namaKlien" placeholder="Contoh: PT Solusi Teknologi Prima"
                 class="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition" />
         </div>
@@ -44,8 +56,8 @@
             </div>
         </div>
 
-        {{-- NPWP / NIK + Checkbox Non-NPWP (selain PPh 26) --}}
-        <div x-show="klasterSelected !== '26'">
+        {{-- NPWP / NIK + Checkbox Non-NPWP (hanya saat BUKAN WPLN) --}}
+        <div x-show="!isWplnKategori" x-cloak>
             <div class="flex items-center justify-between mb-2">
                 <label class="block text-xs font-semibold tracking-wide text-slate-500">NPWP / NIK (16 DIGIT)</label>
                 <label class="flex items-center gap-1.5 cursor-pointer select-none">
@@ -74,19 +86,18 @@
             </div>
         </div>
 
-
-        {{-- ================= Khusus PPh 26 (vendor luar negeri) ================= --}}
+        {{-- ================= Khusus WPLN (vendor luar negeri) ================= --}}
         {{-- Tax ID / TIN Luar Negeri --}}
-        <div x-show="klasterSelected === '26'" x-cloak>
+        <div x-show="isWplnKategori" x-cloak>
             <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">TAX ID / TIN LUAR NEGERI</label>
             <input type="text" x-model="taxId" placeholder="01.234.567.8-000.000"
                 class="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition" />
         </div>
 
         {{-- Negara Domisili Klien Luar Negeri --}}
-        <div class="sm:col-span-2" x-show="klasterSelected === '26'" x-cloak>
+        <div class="sm:col-span-2" x-show="isWplnKategori" x-cloak>
             <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">NEGARA DOMISILI KLIEN LUAR NEGERI</label>
-            <input type="text" x-model="negaraDomisili" placeholder="Contoh: Singapore (SG)"
+            <input type="text" x-model="negaraDomisili" placeholder="Indonesia (ID)"
                 class="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition" />
         </div>
 

@@ -29,28 +29,20 @@
             </header>
 
             {{-- ---- MAIN CONTENT (only this scrolls vertically) ---- --}}
-            <main class="flex-1 overflow-y-auto overflow-x-hidden px-8 py-6">
+            <main class="flex-1 overflow-y-auto overflow-x-hidden px-8 py-6"
+                x-data="dashboardPage(@js($invoices ?? []), @js($masaDefault ?? 'Agustus (Masa 8)'), @js($tahunDefault ?? 2026))">
 
                 {{-- Page heading + filters --}}
                 <div class="flex items-start justify-between gap-4 flex-wrap mb-6">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900">Dashboard Pajak Invoice Klien</h1>
-                        <p class="text-sm text-slate-500 mt-1">Ringkasan perhitungan tagihan, potongan PPh Unifikasi &amp; transfer bersih masa Agustus 2026</p>
+                        <p class="text-sm text-slate-500 mt-1">
+                            Ringkasan perhitungan tagihan, potongan PPh Unifikasi &amp; transfer bersih masa
+                            <span x-text="masaPendek"></span> <span x-text="selectedYear"></span>
+                        </p>
                     </div>
 
-                    <div class="flex items-center gap-3"
-                        x-data="{
-                            monthOpen: false,
-                            yearOpen: false,
-                            months: [
-                                'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
-                                'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
-                                'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)'
-                            ],
-                            years: [2024, 2025, 2026, 2027],
-                            selectedMonth: 'Agustus (Masa 8)',
-                            selectedYear: 2026
-                        }">
+                    <div class="flex items-center gap-3">
 
                         {{-- Dropdown Bulan --}}
                         <div class="relative" @click.away="monthOpen = false">
@@ -122,8 +114,8 @@
                         </div>
                         <div>
                             <p class="text-xs font-semibold tracking-wide text-slate-500">TOTAL NILAI TAGIHAN (DPP)</p>
-                            <p class="text-lg font-bold text-slate-900 font-mono mt-1">IDR 625 jt</p>
-                            <p class="text-xs text-slate-400 mt-0.5">IDR 625.000.000</p>
+                            <p class="text-lg font-bold text-slate-900 font-mono mt-1" x-text="formatSingkatJuta(totalDpp)"></p>
+                            <p class="text-xs text-slate-400 mt-0.5 font-mono" x-text="formatRupiah(totalDpp)"></p>
                         </div>
                     </div>
 
@@ -133,8 +125,8 @@
                         </div>
                         <div>
                             <p class="text-xs font-semibold tracking-wide text-slate-500">TOTAL POTONGAN PPH</p>
-                            <p class="text-lg font-bold text-slate-900 font-mono mt-1">IDR 47.950.000</p>
-                            <p class="text-xs text-slate-400 mt-0.5">4 Tagihan Terhitung</p>
+                            <p class="text-lg font-bold text-slate-900 font-mono mt-1" x-text="formatRupiah(totalPotongan)"></p>
+                            <p class="text-xs text-slate-400 mt-0.5"><span x-text="jumlahInvoicePeriode"></span> Tagihan Terhitung</p>
                         </div>
                     </div>
 
@@ -144,8 +136,8 @@
                         </div>
                         <div>
                             <p class="text-xs font-semibold tracking-wide text-slate-500">TOTAL BERSIH DITRANSFER</p>
-                            <p class="text-lg font-bold text-slate-900 font-mono mt-1">IDR 625 jt</p>
-                            <p class="text-xs text-slate-400 mt-0.5">IDR 646.010.000</p>
+                            <p class="text-lg font-bold text-slate-900 font-mono mt-1" x-text="formatSingkatJuta(totalBersih)"></p>
+                            <p class="text-xs text-slate-400 mt-0.5 font-mono" x-text="formatRupiah(totalBersih)"></p>
                         </div>
                     </div>
 
@@ -155,8 +147,8 @@
                         </div>
                         <div>
                             <p class="text-xs font-semibold tracking-wide text-slate-500">POTONGAN PPH (YTD)</p>
-                            <p class="text-lg font-bold text-slate-900 font-mono mt-1">IDR 625 jt</p>
-                            <p class="text-xs text-slate-400 mt-0.5">Tahun 2026 &bull; 4 Klien Aktif</p>
+                            <p class="text-lg font-bold text-slate-900 font-mono mt-1" x-text="formatSingkatJuta(totalPotonganYtd)"></p>
+                            <p class="text-xs text-slate-400 mt-0.5">Tahun <span x-text="selectedYear"></span> &bull; <span x-text="klienAktifTahun"></span> Klien Aktif</p>
                         </div>
                     </div>
                 </div>
@@ -169,7 +161,7 @@
                         <div class="flex items-start justify-between mb-1">
                             <div>
                                 <h2 class="font-bold text-slate-900">Potongan PPh per Klaster Unifikasi</h2>
-                                <p class="text-sm text-slate-400">Masa Agustus 2026</p>
+                                <p class="text-sm text-slate-400">Masa <span x-text="masaPendek"></span> <span x-text="selectedYear"></span></p>
                             </div>
                             <span class="inline-flex items-center rounded-full bg-blue-50 text-blue-700 text-xs font-medium px-3 py-1 shrink-0">Tagihan Invoice</span>
                         </div>
@@ -206,111 +198,50 @@
                 {{-- Table card --}}
                 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
                     <div class="flex items-center justify-between px-6 py-5 border-b border-slate-100">
-                        <h2 class="font-bold text-slate-900">Daftar Tagihan Invoice Terbaru (Agustus 2026)</h2>
+                        <h2 class="font-bold text-slate-900">Daftar Tagihan Invoice Terbaru (<span x-text="masaPendek"></span> <span x-text="selectedYear"></span>)</h2>
                         <a href="{{ url('/daftar-tagihan') }}" class="text-sm text-blue-600 font-medium hover:underline">Lihat Semua Tagihan</a>
                     </div>
 
-                    {{-- Only this element scrolls horizontally --}}
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm min-w-[1400px]">
                             <thead style="background-color:#F8FAFC;">
                                 <tr class="text-left text-xs font-bold tracking-wide text-slate-500 border-b border-slate-100">
                                     <th class="px-6 py-3 whitespace-nowrap">NO. INVOICE &amp; TANGGAL</th>
-                                    <th class="px-6 py-3 whitespace-nowrap">KLIEN / LAWAN TRANSAKSI</th>
-                                    <th class="px-6 py-3 whitespace-nowrap">JENIS PPH &amp; OBJEK</th>
+                                    <th class="px-6 py-3 whitespace-nowrap">KLIEN / VENDOR</th>
+                                    <th class="px-6 py-3 whitespace-nowrap">JENIS PPH &amp; KOP</th>
                                     <th class="px-6 py-3 whitespace-nowrap">NILAI POKOK (DPP)</th>
-                                    <th class="px-6 py-3 whitespace-nowrap">PPN</th>
-                                    <th class="px-6 py-3 whitespace-nowrap">TOTAL TAGIHAN</th>
                                     <th class="px-6 py-3 whitespace-nowrap">TARIF</th>
                                     <th class="px-6 py-3 whitespace-nowrap">POTONGAN PPH</th>
                                     <th class="px-6 py-3 whitespace-nowrap">BERSIH DITRANSFER</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="px-6 py-4"><a href="#" class="text-blue-600 font-mono text-[13px] font-medium">INV/GPS/2026/08/044</a></td>
-                                    <td class="px-6 py-4">
-                                        <p class="font-semibold text-slate-800">PT Graha Pratama Solusindo</p>
-                                        <p class="text-xs text-slate-400 font-mono">02.456.789.1-013.000</p>
+                                <template x-for="row in filteredByPeriode.slice(0, 5)" :key="row.id">
+                                    <tr class="hover:bg-slate-50/60 transition">
+                                        <td class="px-6 py-4">
+                                            <a :href="'/daftar-tagihan/' + row.id" class="text-blue-600 font-mono text-[13px] font-medium block" x-text="row.noInvoice"></a>
+                                            <span class="text-xs text-slate-400" x-text="row.tanggalDisplay"></span>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <p class="font-semibold text-slate-800" x-text="row.klien"></p>
+                                            <p class="text-xs text-slate-400 font-mono" x-text="row.npwpOrTin"></p>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1"
+                                                x-text="row.jenisPphDisplay || '-'"></div>
+                                            <div class="text-xs text-slate-400 font-mono mt-1"
+                                                x-text="row.kopCode || '-'"></div>
+                                        </td>
+                                        <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap" x-text="formatRupiah(row.dppRaw)"></td>
+                                        <td class="px-6 py-4 font-mono text-slate-700" x-text="row.tarifDisplay || ((row.tarifPph ?? 0) + '%')"></td>
+                                        <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap" x-text="formatRupiah(row.potonganRaw)"></td>
+                                        <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap" x-text="formatRupiah(row.bersihRaw)"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="filteredByPeriode.length === 0" x-cloak>
+                                    <td colspan="7" class="px-6 py-8 text-center text-slate-400 text-sm">
+                                        Belum ada tagihan invoice pada periode yang dipilih.
                                     </td>
-                                    <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1">PPh Pasal 23</span>
-                                        <span class="text-xs text-slate-400 ml-1 font-mono">24-104-01</span>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 75.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-emerald-600 whitespace-nowrap">PPN 11%: RP8.250.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 83.250.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700">2%</td>
-                                    <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap">IDR 1.500.000</td>
-                                    <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap">IDR 81.750.000</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="px-6 py-4"><a href="#" class="text-blue-600 font-mono text-[13px] font-medium">INV-SEWA-2026-081</a></td>
-                                    <td class="px-6 py-4">
-                                        <p class="font-semibold text-slate-800">PT Cipta Sarana Bangun Indonesia</p>
-                                        <p class="text-xs text-slate-400 font-mono">03.112.233.4-021.000</p>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1">PPh Pasal 4 ayat (2)</span>
-                                        <span class="text-xs text-slate-400 ml-1 font-mono">28-402-01</span>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 250.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-emerald-600 whitespace-nowrap">PPN 11%: RP27.500.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 277.500.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700">10%</td>
-                                    <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap">IDR 25.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap">IDR 252.500.000</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="px-6 py-4"><a href="#" class="text-blue-600 font-mono text-[13px] font-medium">INV/SBN/26/08/901</a></td>
-                                    <td class="px-6 py-4">
-                                        <p class="font-semibold text-slate-800">PT Samudera Bahtera Nusantara</p>
-                                        <p class="text-xs text-slate-400 font-mono">01.998.877.6-044.000</p>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1">PPh Pasal 22</span>
-                                        <span class="text-xs text-slate-400 ml-1 font-mono">22-101-01</span>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 120.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-emerald-600 whitespace-nowrap">PPN 11%: RP13.200.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 133.200.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700">1.2%</td>
-                                    <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap">IDR 1.440.000</td>
-                                    <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap">IDR 131.760.000</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="px-6 py-4"><a href="#" class="text-blue-600 font-mono text-[13px] font-medium">INV-CS-SG-2026-880</a></td>
-                                    <td class="px-6 py-4">
-                                        <p class="font-semibold text-slate-800">CloudScale Technologies Pte. Ltd.</p>
-                                        <p class="text-xs text-slate-400 font-mono">TAXID-SG-201844919</p>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1">PPh Pasal 15</span>
-                                        <span class="text-xs text-slate-400 ml-1 font-mono">25-100-02</span>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 180.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-400 whitespace-nowrap">-</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 180.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700">10%</td>
-                                    <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap">IDR 20.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap">IDR 180.000.000</td>
-                                </tr>
-                                <tr class="hover:bg-slate-50/60 transition">
-                                    <td class="px-6 py-4"><a href="#" class="text-blue-600 font-mono text-[13px] font-medium">INV-MLS/VII/26/102</a></td>
-                                    <td class="px-6 py-4">
-                                        <p class="font-semibold text-slate-800">CV Mitra Logistik Sejahtera</p>
-                                        <p class="text-xs text-slate-400 font-mono">CV Mitra Logistik Sejahtera</p>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1">PPh Pasal 23</span>
-                                        <span class="text-xs text-slate-400 ml-1 font-mono">24-104-05</span>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 45.000.000</td>
-                                    <td class="px-6 py-4 font-mono text-emerald-600 whitespace-nowrap">PPN 11%: RP4.950.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700 whitespace-nowrap">IDR 49.950.000</td>
-                                    <td class="px-6 py-4 font-mono text-slate-700">2%</td>
-                                    <td class="px-6 py-4 font-mono text-red-500 whitespace-nowrap">IDR 900.000</td>
-                                    <td class="px-6 py-4 font-mono text-blue-700 font-semibold whitespace-nowrap">IDR 49.050.000</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -321,10 +252,120 @@
         </div>
     </div>
 
-    {{--
-        Chart.js diinisialisasi lewat resources/js/dashboard-charts.js
-        (di-bundle oleh Vite via resources/js/app.js) — bukan CDN lagi,
-        supaya nggak kena masalah CSP/network/urutan-load.
-    --}}
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('dashboardPage', (dbInvoices = [], masaDefault = 'Agustus (Masa 8)', tahunDefault = 2026) => {
+                const months = [
+                    'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
+                    'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
+                    'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)',
+                ];
+
+                return {
+                    invoices: Array.isArray(dbInvoices) ? dbInvoices : [],
+                    months,
+                    years: [2024, 2025, 2026, 2027],
+                    selectedMonth: months.includes(masaDefault) ? masaDefault : 'Agustus (Masa 8)',
+                    selectedYear: Number(tahunDefault) || 2026,
+                    monthOpen: false,
+                    yearOpen: false,
+
+                    init() {
+                        this.syncCharts();
+                        this.$watch('selectedMonth', () => this.syncCharts());
+                        this.$watch('selectedYear', () => this.syncCharts());
+                    },
+
+                    get masaPendek() {
+                        return String(this.selectedMonth || '').split(' (')[0];
+                    },
+
+                    get filteredByPeriode() {
+                        return this.invoices.filter(
+                            (r) => r.masaBulan === this.selectedMonth && Number(r.tahun) === Number(this.selectedYear)
+                        );
+                    },
+
+                    get filteredByTahun() {
+                        return this.invoices.filter((r) => Number(r.tahun) === Number(this.selectedYear));
+                    },
+
+                    get totalDpp() {
+                        return this.filteredByPeriode.reduce((sum, r) => sum + Number(r.dppRaw || 0), 0);
+                    },
+
+                    get totalPotongan() {
+                        return this.filteredByPeriode.reduce((sum, r) => sum + Number(r.potonganRaw || 0), 0);
+                    },
+
+                    get totalBersih() {
+                        return this.filteredByPeriode.reduce((sum, r) => sum + Number(r.bersihRaw || 0), 0);
+                    },
+
+                    get jumlahInvoicePeriode() {
+                        return this.filteredByPeriode.length;
+                    },
+
+                    get totalPotonganYtd() {
+                        return this.filteredByTahun.reduce((sum, r) => sum + Number(r.potonganRaw || 0), 0);
+                    },
+
+                    get klienAktifTahun() {
+                        const uniqueVendors = new Set(
+                            this.filteredByTahun.map((r) => r.vendorId ?? r.klien).filter(Boolean)
+                        );
+                        return uniqueVendors.size;
+                    },
+
+                    formatRupiah(num) {
+                        return 'IDR ' + Number(num || 0).toLocaleString('id-ID');
+                    },
+
+                    formatSingkatJuta(num) {
+                        const n = Number(num || 0);
+                        if (n >= 1_000_000_000) {
+                            return 'IDR ' + (n / 1_000_000_000).toFixed(2).replace('.', ',') + ' M';
+                        }
+                        if (n >= 1_000_000) {
+                            return 'IDR ' + (n / 1_000_000).toFixed(1).replace('.', ',') + ' jt';
+                        }
+                        return this.formatRupiah(n);
+                    },
+
+                    syncCharts() {
+                        const klasterOrder = ['23', '4(2)', '22', '15', '26'];
+                        const barLabels = klasterOrder.map((k) => `PPh ${k}`);
+                        const barValues = klasterOrder.map((k) =>
+                            this.filteredByPeriode
+                                .filter((r) => r.klasterKey === k)
+                                .reduce((sum, r) => sum + Number(r.potonganRaw || 0), 0)
+                        );
+
+                        const rows = this.filteredByPeriode;
+                        const total = rows.length;
+                        const countBadan = rows.filter((r) => r.kategoriWp === 'Badan').length;
+                        const countOp = rows.filter((r) => r.kategoriWp === 'Orang Pribadi').length;
+                        const countWpln = rows.filter((r) => r.kategoriWp === 'WPLN').length;
+
+                        const donutLabels = ['Badan (PT/CV)', 'Orang Pribadi', 'WPLN (Asing)'];
+                        const donutValues = total > 0
+                            ? [
+                                Math.round((countBadan / total) * 100),
+                                Math.round((countOp / total) * 100),
+                                Math.round((countWpln / total) * 100),
+                            ]
+                            : [0, 0, 0];
+
+                        const payload = { barLabels, barValues, donutLabels, donutValues };
+                        window.__DASHBOARD_CHART_DATA__ = payload;
+
+                        if (typeof window.renderDashboardCharts === 'function') {
+                            this.$nextTick(() => window.renderDashboardCharts(payload));
+                        }
+                    },
+                };
+            });
+        });
+    </script>
 
 </x-app-layout>

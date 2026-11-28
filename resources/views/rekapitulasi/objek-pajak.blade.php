@@ -26,7 +26,8 @@
             </header>
 
             {{-- ---- MAIN CONTENT (scroll vertikal saja) ---- --}}
-            <main class="flex-1 overflow-y-auto overflow-x-hidden px-8 py-6" x-data="rekapObjekPajakPage()">
+            <main class="flex-1 overflow-y-auto overflow-x-hidden px-8 py-6"
+                    x-data="rekapObjekPajakPage(@js($invoices))">
 
                 {{-- Page heading --}}
                 <div class="mb-6">
@@ -135,15 +136,13 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full text-sm min-w-[1200px]">
+                        <table class="w-full text-sm min-w-[900px]">
                             <thead style="background-color:#F8FAFC;">
                                 <tr class="text-left text-xs font-bold tracking-wide text-slate-500 border-b border-slate-100">
                                     <th class="px-6 py-3 whitespace-nowrap">KODE OBJEK</th>
                                     <th class="px-6 py-3 whitespace-nowrap">KLASTER PPH</th>
                                     <th class="px-6 py-3 whitespace-nowrap text-center">JUMLAH TAGIHAN</th>
                                     <th class="px-6 py-3 whitespace-nowrap text-right">NILAI TAGIHAN (DPP)</th>
-                                    <th class="px-6 py-3 whitespace-nowrap text-right">PPN</th>
-                                    <th class="px-6 py-3 whitespace-nowrap text-right">TOTAL TAGIHAN</th>
                                     <th class="px-6 py-3 whitespace-nowrap text-right">POTONGAN PPH</th>
                                     <th class="px-6 py-3 whitespace-nowrap text-right">TRANSFER BERSIH</th>
                                 </tr>
@@ -160,8 +159,6 @@
                                         </td>
                                         <td class="px-6 py-4 text-center font-mono text-slate-700" x-text="row.jumlahTagihan"></td>
                                         <td class="px-6 py-4 text-right font-mono text-slate-700 whitespace-nowrap" x-text="row.nilaiDPP"></td>
-                                        <td class="px-6 py-4 text-right font-mono text-blue-600 whitespace-nowrap" x-text="row.ppn ?? '\u2013'"></td>
-                                        <td class="px-6 py-4 text-right font-mono text-slate-700 whitespace-nowrap" x-text="row.totalTagihan"></td>
                                         <td class="px-6 py-4 text-right font-mono text-red-500 whitespace-nowrap" x-text="row.potonganPPh"></td>
                                         <td class="px-6 py-4 text-right font-mono text-emerald-600 font-semibold whitespace-nowrap" x-text="row.transferBersih"></td>
                                     </tr>

@@ -147,7 +147,50 @@
                         <div>
                             <p class="text-xs font-bold text-emerald-600 mb-1">B. KLIEN / VENDOR (PENERIMA PENGHASILAN)</p>
                             <p class="font-semibold text-slate-800" x-text="row.klien"></p>
-                            <p class="text-xs text-slate-500 font-mono mt-0.5">NPWP/TIN: <span x-text="row.npwp"></span></p>
+                            <p class="text-xs text-slate-500 font-mono mt-0.5">
+                                NPWP/TIN:
+                                <span x-text="
+                                    (() => {
+                                        const isZeroDummy = (val) => {
+                                            const cleaned = String(val || '').replace(/[^0-9a-zA-Z]/g, '');
+                                            return !cleaned || /^0+$/.test(cleaned);
+                                        };
+                                        const kat = String(
+                                            row.kategoriKlien || row.kategori_wp || row.vendor?.kategori_wp || ''
+                                        ).toLowerCase();
+                                        const isWpln =
+                                            Boolean(row.isWpln) ||
+                                            kat.includes('wpln') ||
+                                            kat.includes('luar negeri') ||
+                                            Boolean(row.negaraDomisili || row.negara_domisili || row.vendor?.negara_domisili);
+
+                                        const candidates = isWpln
+                                            ? [
+                                                row.taxId,
+                                                row.tax_id,
+                                                row.tax_id_luar_negeri,
+                                                row.tin,
+                                                row.vendor?.tax_id,
+                                                row.vendor?.tax_id_luar_negeri,
+                                                row.vendor?.tin,
+                                                row.npwp,
+                                                row.vendor?.npwp,
+                                            ]
+                                            : [
+                                                row.npwp,
+                                                row.vendor?.npwp,
+                                                row.taxId,
+                                                row.tax_id,
+                                                row.tin,
+                                                row.vendor?.tax_id,
+                                                row.vendor?.tin,
+                                            ];
+
+                                        const valid = candidates.find((v) => v && !isZeroDummy(v));
+                                        return valid || candidates.find(Boolean) || '-';
+                                    })()
+                                "></span>
+                            </p>
                             <p class="text-xs text-slate-400 mt-1 leading-relaxed" x-text="row.klienAlamat"></p>
                         </div>
                     </div>

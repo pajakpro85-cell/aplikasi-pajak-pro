@@ -195,7 +195,9 @@ document.addEventListener('alpine:init', () => {
                         perlakuan_ppn: this.perlakuanPPN,
                         status_pembayaran: this.statusPembayaranSelected,
                         nama_klien: this.namaKlien || '',
-                        npwp_klien: this.npwp || '',
+                        npwp_klien: this.npwp || this.taxId || '',
+                        tax_id_luar_negeri: this.taxId || '',
+                        negara_domisili: this.negaraDomisili || '',
                         kategori_wp: this.kategoriWajibPajakSelected || 'Badan Usaha',
                         vendor_id: null,
                         klaster_pph: this.klasterSelected || '23',
@@ -294,6 +296,8 @@ document.addEventListener('alpine:init', () => {
             this.kategoriWajibPajakSelected = params.get('kategoriWajibPajakSelected') ?? this.kategoriWajibPajakSelected;
             this.npwp = params.get('npwp') ?? '';
             this.nonNpwp = params.get('nonNpwp') === '1';
+            this.taxId = params.get('taxId') ?? (this.klasterSelected === '26' ? this.npwp : '');
+            this.negaraDomisili = params.get('negaraDomisili') ?? this.negaraDomisili;
             this.klasterSelected = params.get('klasterSelected') ?? this.klasterSelected;
             this.kopSelected = params.get('kopSelected') ?? this.kopSelected;
             this.fasilitasSelected = params.get('fasilitasSelected') ?? this.fasilitasSelected;

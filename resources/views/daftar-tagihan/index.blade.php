@@ -195,25 +195,28 @@
                                     </td>
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-2.5">
-                                                <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                                    :style="row.kategoriKlien === 'WPLN (Luar Negeri)' ? 'background-color:#DAC4FF' : 'background-color:#BFDBFE'">
-                                                    {{-- Icon Gedung (Badan/OP) --}}
-                                                    <svg x-show="row.kategoriKlien !== 'WPLN (Luar Negeri)'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" style="color:#1042AE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                        <rect x="4" y="2" width="16" height="20" rx="1"/>
-                                                        <path d="M9 22v-4h6v4M9 6h.01M9 10h.01M9 14h.01M15 6h.01M15 10h.01M15 14h.01"/>
-                                                    </svg>
-                                                    {{-- Icon Globe/Language (WPLN) --}}
-                                                    <svg x-show="row.kategoriKlien === 'WPLN (Luar Negeri)'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" style="color:#8C2DE2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                        <circle cx="12" cy="12" r="9"/>
-                                                        <path d="M3 12h18"/>
-                                                        <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/>
-                                                    </svg>
-                                                </div>
-                                                <div class="min-w-0">
-                                                    <p class="font-semibold text-slate-800 whitespace-nowrap" x-text="row.klien"></p>
-                                                    <p class="text-xs text-slate-400 font-mono whitespace-nowrap" x-text="row.npwp"></p>
-                                                </div>
+                                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                                :style="isWplnRow(row) ? 'background-color:#DAC4FF' : 'background-color:#BFDBFE'">
+                                                {{-- Icon Gedung (Badan/OP) --}}
+                                                <svg x-show="!isWplnRow(row)" x-cloak xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" style="color:#1042AE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="4" y="2" width="16" height="20" rx="1"/>
+                                                    <path d="M9 22v-4h6v4M9 6h.01M9 10h.01M9 14h.01M15 6h.01M15 10h.01M15 14h.01"/>
+                                                </svg>
+                                                {{-- Icon Globe/Language (WPLN) --}}
+                                                <svg x-show="isWplnRow(row)" x-cloak xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" style="color:#8C2DE2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <circle cx="12" cy="12" r="9"/>
+                                                    <path d="M3 12h18"/>
+                                                    <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/>
+                                                </svg>
                                             </div>
+                                            <div class="min-w-0">
+                                                <p class="font-semibold text-slate-800 whitespace-nowrap" x-text="row.klien || row.nama || '-'"></p>
+                                                <p class="text-xs text-slate-400 font-mono whitespace-nowrap"
+                                                    x-text="isWplnRow(row)
+                                                        ? `Tax ID: ${row.taxId || row.tax_id || row.npwp || '-'}`
+                                                        : (row.npwp || '-')"></p>
+                                            </div>
+                                        </div>
                                         </td>
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-1.5 flex-wrap">

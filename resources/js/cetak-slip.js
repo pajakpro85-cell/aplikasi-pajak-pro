@@ -10,6 +10,16 @@ document.addEventListener('alpine:init', () => {
 
         const formatIDR = (value) => 'IDR ' + Number(value || 0).toLocaleString('id-ID');
 
+        const isZeroDummy = (val) => {
+            const cleaned = String(val || '').replace(/[^0-9a-zA-Z]/g, '');
+            return !cleaned || /^0+$/.test(cleaned);
+        };
+
+        const pickNonZero = (candidates = [], fallback = '-') => {
+            const valid = candidates.find((v) => v && !isZeroDummy(v));
+            return valid || candidates.find(Boolean) || fallback;
+        };
+
         let mappedRow = null;
         if (dbInvoice && (dbInvoice.id_invoice || dbInvoice.id)) {
             const bulanNum = parseInt(dbInvoice.masa_pajak, 10) || 1;
@@ -51,6 +61,29 @@ document.addEventListener('alpine:init', () => {
             const nilaiPPh = Math.round(Number(dbInvoice.nilai_pph ?? (dpp * tarif / 100)) || 0);
             const totalTransfer = Math.round((dpp + nilaiPPN) - nilaiPPh);
 
+            const vendor = dbInvoice.vendor || {};
+            const kategoriRaw = String(
+                vendor.kategori_wp || dbInvoice.kategori_wp || ''
+            ).toLowerCase();
+            const isWpln =
+                kategoriRaw.includes('wpln') ||
+                kategoriRaw.includes('luar negeri') ||
+                klasterCode === '26' ||
+                Boolean(vendor.negara_domisili || dbInvoice.negara_domisili);
+
+            const taxIdVal = pickNonZero([
+                vendor.tax_id,
+                vendor.tax_id_luar_negeri,
+                vendor.tin,
+                dbInvoice.tax_id,
+                dbInvoice.tax_id_luar_negeri,
+                dbInvoice.tin,
+            ], '');
+
+            const npwpVal = isWpln
+                ? pickNonZero([taxIdVal, vendor.npwp, dbInvoice.npwp_klien], '00.000.000.0-000.000')
+                : pickNonZero([vendor.npwp, dbInvoice.npwp_klien, taxIdVal], '00.000.000.0-000.000');
+
             mappedRow = {
                 id: dbInvoice.id_invoice ?? dbInvoice.id,
                 noInvoice: dbInvoice.nomor_invoice || '-',
@@ -60,9 +93,11 @@ document.addEventListener('alpine:init', () => {
                 metodePotongan: dbInvoice.metode_beban === 'gross_up'
                     ? 'Gross Up (Ditanggung Pemotong)'
                     : 'Potong dari Tagihan (Normal)',
-                klien: dbInvoice.vendor?.nama_vendor || 'PT Klien',
-                npwp: dbInvoice.vendor?.npwp || '00.000.000.0-000.000',
-                klienAlamat: dbInvoice.vendor?.alamat || 'Alamat sesuai invoice',
+                klien: vendor.nama_vendor || 'PT Klien',
+                npwp: npwpVal,
+                taxId: taxIdVal,
+                isWpln: isWpln,
+                klienAlamat: vendor.alamat || 'Alamat sesuai invoice',
                 kopCode: kopCode,
                 jenisPphDisplay: `PPh Pasal ${klasterCode}`,
                 kopDesc: taxObj.deskripsi || taxObj.nama_objek || dbInvoice.keterangan_pekerjaan || '-',
