@@ -331,49 +331,54 @@ document.addEventListener('alpine:init', () => {
             // AKSI: SALIN / DUPLIKAT (Simpan ke DB + tampilkan di list)
             // ===================================================================
             async copyRow(row) {
-                const csrfToken = this.getCsrfToken();
-                const newNomorInvoice = `${row.noInvoice}-COPY`;
+    const csrfToken = this.getCsrfToken();
+    const newNomorInvoice = `${row.noInvoice}-COPY`;
 
-                try {
-                    const response = await fetch('/simpan-tagihan', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken,
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            nomor_invoice: newNomorInvoice,
-                            tanggal_invoice: row.tanggalISO || new Date().toISOString().split('T')[0],
-                            masa_pajak: row.masaBulan,
-                            tahun_pajak: row.tahun,
-                            nilai_dpp: row.dppRaw,
-                            perlakuan_ppn: row.perlakuanPPN,
-                            status_pembayaran: 'Belum Dibayar',
-                            nama_klien: row.klien,
-                            npwp_klien: row.npwp,
-                            kategori_wp: row.kategoriKlien,
-                            vendor_id: null,
-                            klaster_pph: row.klasterCode,
-                            kode_objek: row.kopCode,
-                            tarif: parseFloat(String(row.tarifDisplay).replace('%', '')) || 0,
-                            nilai_pph: parseFloat(String(row.potonganDisplay).replace(/[^\d.-]/g, '')) || 0,
-                            fasilitas_perpajakan: row.fasilitasForm || 'Tanpa Fasilitas (Tarif Normal)',
-                        }),
-                    });
+    const dppAngka = Number(row.dppRaw) || 0;
+    const tarifAngka = parseFloat(String(row.tarifDisplay ?? '0').replace(',', '.').replace(/[^0-9.]/g, '')) || 0;
+    const pphDariString = Number(String(row.potonganDisplay ?? '').replace(/[^\d]/g, '')) || 0;
+    const nilaiPphAngka = Math.round((dppAngka * tarifAngka) / 100) || pphDariString;
 
-                    const result = await response.json();
-
-                    if (response.ok && result.success) {
-                        window.location.reload();
-                    } else {
-                        alert('Gagal menyalin tagihan: ' + (result.message || 'Terjadi kesalahan.'));
-                    }
-                } catch (error) {
-                    console.error('Error saat menyalin tagihan:', error);
-                    alert('Terjadi kesalahan jaringan saat menyalin tagihan.');
-                }
+    try {
+        const response = await fetch('/simpan-tagihan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
             },
+            body: JSON.stringify({
+                nomor_invoice: newNomorInvoice,
+                tanggal_invoice: row.tanggalISO || new Date().toISOString().split('T')[0],
+                masa_pajak: row.masaBulan,
+                tahun_pajak: row.tahun,
+                nilai_dpp: dppAngka,
+                perlakuan_ppn: row.perlakuanPPN,
+                status_pembayaran: row.statusFormValue || row.status || 'Belum Dibayar',
+                nama_klien: row.klien,
+                npwp_klien: row.npwp,
+                kategori_wp: row.kategoriKlien,
+                vendor_id: null,
+                klaster_pph: row.klasterCode,
+                kode_objek: row.kopCode,
+                tarif: tarifAngka,
+                nilai_pph: nilaiPphAngka,
+                fasilitas_perpajakan: row.fasilitasForm || 'Tanpa Fasilitas (Tarif Normal)',
+            }),
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            window.location.reload();
+        } else {
+            alert('Gagal menyalin tagihan: ' + (result.message || 'Terjadi kesalahan.'));
+        }
+    } catch (error) {
+        console.error('Error saat menyalin tagihan:', error);
+        alert('Terjadi kesalahan jaringan saat menyalin tagihan.');
+    }
+},
 
             // ===================================================================
             // AKSI: EDIT -> redirect ke Hitung Tagihan dengan prefill query params
