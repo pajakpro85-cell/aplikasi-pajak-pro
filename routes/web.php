@@ -70,4 +70,4 @@ Route::delete('/pengaturan/vendor/{vendor}', [VendorController::class, 'destroy'
 
 Route::get('/pengaturan/master-kop', [TaxObjectController::class, 'index'])->name('master-kop.index');
 Route::put('/pengaturan/master-kop/{taxObject}/tarif', [TaxObjectController::class, 'updateTarif'])->name('master-kop.update-tarif');
-Route::post('/pengaturan/master-kop/reset', [TaxObjectController::class, 'resetDefault'])->name('master-kop.reset');S
+Route::post('/pengaturan/master-kop/reset', [TaxObjectController::class, 'resetDefault'])->name('master-kop.reset');
