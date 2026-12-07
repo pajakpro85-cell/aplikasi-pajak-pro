@@ -58,7 +58,7 @@ class AuthController extends Controller
         // Membuat token CSRF baru
         $request->session()->regenerateToken();
 
-        // Kembali ke halaman login
-        return redirect()->route('login');
+        // Kembali ke landing page
+        return redirect('/');
     }
 }

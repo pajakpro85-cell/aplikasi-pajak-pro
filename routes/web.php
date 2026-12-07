@@ -38,6 +38,7 @@ Route::post('/simpan-tagihan', [InvoiceController::class, 'store'])
     ->name('tagihan.store');
 
 Route::get('/daftar-tagihan', [InvoiceController::class, 'index'])->name('daftar-tagihan');
+Route::get('/daftar-tagihan/export-xml', [InvoiceController::class, 'exportXml'])->name('daftar-tagihan.export-xml');
 Route::get('/cetak-slip/{id}', function ($id) {
     $invoice = Invoice::with(['vendor', 'taxObject.taxCluster'])
         ->find($id);
@@ -57,6 +58,7 @@ Route::get('/rekapitulasi/lawan-transaksi', [RekapitulasiController::class, 'law
 
 Route::get('/ekspor-laporan', [EksporLaporanController::class, 'index'])->name('ekspor-laporan.index');
 Route::get('/ekspor-laporan/cetak', [EksporLaporanController::class, 'cetak'])->name('ekspor-laporan.cetak');
+Route::get('/ekspor-laporan/xml', [EksporLaporanController::class, 'exportXml'])->name('ekspor-laporan.xml');
 
 Route::get('/pengaturan/pemotong-pajak', [ProfilPerusahaanController::class, 'index'])->name('pengaturan.pemotong-pajak');
 Route::post('/pengaturan/pemotong-pajak', [ProfilPerusahaanController::class, 'store'])->name('pengaturan.pemotong-pajak.store');

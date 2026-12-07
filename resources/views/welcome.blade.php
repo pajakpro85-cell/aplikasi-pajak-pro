@@ -71,16 +71,19 @@
                 {{-- Actions --}}
                 <div class="hidden md:flex items-center gap-2.5">
                     @auth
+                        <a href="{{ route('login') }}" class="text-[13.5px] font-semibold text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg hover:bg-slate-100 transition">
+                            Login
+                        </a>
                         <a href="{{ url('/dashboard') }}" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13.5px] font-semibold px-4 py-2.5 transition">
                             Buka Dashboard
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </a>
                     @else
                         <a href="{{ route('login') }}" class="text-[13.5px] font-semibold text-slate-600 hover:text-slate-900 px-3.5 py-2 rounded-lg hover:bg-slate-100 transition">
-                            Masuk
+                            Login
                         </a>
                         <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[13.5px] font-semibold px-4 py-2.5 shadow-sm shadow-blue-600/15 transition">
-                            Buka Workspace
+                            Masuk ke Aplikasi
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </a>
                     @endauth
@@ -102,11 +105,17 @@
             <a href="#regulasi" @click.prevent="mobileMenu = false; scrollToSection('regulasi')" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Klaster PPh</a>
             <a href="#simulasi" @click.prevent="mobileMenu = false; scrollToSection('simulasi')" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Simulasi Tarif</a>
             <a href="#alur" @click.prevent="mobileMenu = false; scrollToSection('alur')" class="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Alur Kerja</a>
-            <div class="pt-3 mt-2 border-t border-slate-100">
-                <a href="{{ auth()->check() ? url('/dashboard') : route('login') }}"
+            <div class="pt-3 mt-2 border-t border-slate-100 flex flex-col gap-2">
+                <a href="{{ route('login') }}"
                     class="block w-full text-center rounded-xl bg-blue-600 text-white text-sm font-semibold py-2.5">
-                    {{ auth()->check() ? 'Buka Dashboard' : 'Masuk ke Workspace' }}
+                    Masuk ke Halaman Login
                 </a>
+                @auth
+                    <a href="{{ url('/dashboard') }}"
+                        class="block w-full text-center rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold py-2.5">
+                        Buka Dashboard
+                    </a>
+                @endauth
             </div>
         </div>
     </header>
@@ -135,11 +144,18 @@
                     </p>
 
                     <div class="mt-8 flex flex-wrap items-center gap-3.5">
-                        <a href="{{ auth()->check() ? url('/dashboard') : route('login') }}"
+                        <a href="{{ route('login') }}"
                             class="inline-flex items-center gap-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-sm font-semibold px-6 py-3.5 shadow-sm transition">
-                            {{ auth()->check() ? 'Masuk ke Dashboard' : 'Masuk ke Aplikasi' }}
+                            Masuk ke Halaman Login
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </a>
+
+                        @auth
+                            <a href="{{ url('/dashboard') }}"
+                                class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-3.5 transition">
+                                Buka Dashboard
+                            </a>
+                        @endauth
 
                         <a href="#simulasi" @click.prevent="scrollToSection('simulasi')"
                             class="inline-flex items-center gap-2 rounded-xl border border-slate-300/90 bg-white hover:border-slate-400 text-slate-700 text-sm font-semibold px-5 py-3.5 transition">
@@ -764,15 +780,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-6 py-3.5 transition">
+                    Masuk ke Halaman Login
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </a>
                 @auth
-                    <a href="{{ url('/dashboard') }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-6 py-3.5 transition">
+                    <a href="{{ url('/dashboard') }}" class="inline-flex items-center gap-2 rounded-xl border border-white/20 hover:bg-white/10 text-white text-sm font-semibold px-5 py-3.5 transition">
                         Buka Dashboard
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                    </a>
-                @else
-                    <a href="{{ route('login') }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-6 py-3.5 transition">
-                        Masuk ke Workspace
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                     </a>
                 @endauth
             </div>
@@ -791,8 +805,8 @@
                 <a href="#kapabilitas" @click.prevent="scrollToSection('kapabilitas')" class="hover:text-white transition">Kapabilitas</a>
                 <a href="#regulasi" @click.prevent="scrollToSection('regulasi')" class="hover:text-white transition">Klaster PPh</a>
                 <a href="#simulasi" @click.prevent="scrollToSection('simulasi')" class="hover:text-white transition">Simulasi</a>
-                <a href="{{ auth()->check() ? url('/dashboard') : route('login') }}" class="text-blue-400 hover:text-blue-300 font-medium transition">
-                    {{ auth()->check() ? 'Dashboard' : 'Masuk' }}
+                <a href="{{ route('login') }}" class="text-blue-400 hover:text-blue-300 font-medium transition">
+                    Login
                 </a>
             </div>
         </div>

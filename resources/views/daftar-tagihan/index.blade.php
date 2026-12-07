@@ -38,11 +38,53 @@
                         <p class="text-sm text-slate-500 mt-1">Arsip tagihan klien &amp; perhitungan potongan PPh 23, 4(2), 22, 15, dan 26</p>
                     </div>
 
-                    <a href="{{ url('/hitung-tagihan') }}"
-                        class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 transition text-white text-sm font-semibold px-4 py-2.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                        Hitung Pajak Tagihan Baru
-                    </a>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        {{-- Dropdown Ekspor XML Coretax --}}
+                        <div class="relative" @click.away="open.xml = false">
+                            <button type="button" @click="toggle('xml')"
+                                class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 transition text-indigo-700 text-sm font-semibold px-4 py-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+                                    <path d="M14 2v6h6"/>
+                                    <path d="m10 13-2 2 2 2"/>
+                                    <path d="m14 13 2 2-2 2"/>
+                                </svg>
+                                Ekspor XML Coretax
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform" :class="{ 'rotate-180': open.xml }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+
+                            <div x-show="open.xml" x-cloak x-transition
+                                class="absolute right-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white shadow-xl p-2 space-y-1">
+                                <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                    Sesuai Filter Aktif (<span x-text="filteredList.length"></span> tagihan)
+                                </p>
+                                <button type="button" @click="exportCoretaxXml('bppu'); open.xml = false"
+                                    class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg hover:bg-indigo-50 transition text-left">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-800">BPPU (BpuBulk XML)</p>
+                                        <p class="text-[11px] text-slate-500">PPh 23, 4(2), 22, 15 Dalam Negeri</p>
+                                    </div>
+                                    <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 shrink-0"
+                                        x-text="filteredBppuRows.length + ' data'"></span>
+                                </button>
+                                <button type="button" @click="exportCoretaxXml('bpnr'); open.xml = false"
+                                    class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg hover:bg-indigo-50 transition text-left">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-800">BPNR (BPNRBulk XML)</p>
+                                        <p class="text-[11px] text-slate-500">PPh Pasal 26 / WPLN</p>
+                                    </div>
+                                    <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 shrink-0"
+                                        x-text="filteredBpnrRows.length + ' data'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <a href="{{ url('/hitung-tagihan') }}"
+                            class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 transition text-white text-sm font-semibold px-4 py-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                            Hitung Pajak Tagihan Baru
+                        </a>
+                    </div>
                 </div>
 
                 {{-- ================= SEARCH + FILTER BAR ================= --}}

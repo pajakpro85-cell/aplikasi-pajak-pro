@@ -135,8 +135,11 @@
             x-transition:enter-end="opacity-100 scale-100">
             <p class="text-base font-semibold text-slate-800 mb-6">Yakin ingin keluar?</p>
             <div class="flex items-center justify-center gap-8">
-                <button type="button" @click="window.location.href = '{{ url('/login') }}'" class="text-sm font-semibold" style="color:#DC2626">Keluar</button>
-                <button type="button" @click="logoutConfirm = false" class="text-sm font-semibold" style="color:#0F172A">Batal</button>
+                <form method="POST" action="{{ route('logout') }}" class="inline">
+                    @csrf
+                    <button type="submit" class="text-sm font-semibold cursor-pointer" style="color:#DC2626">Keluar</button>
+                </form>
+                <button type="button" @click="logoutConfirm = false" class="text-sm font-semibold cursor-pointer" style="color:#0F172A">Batal</button>
             </div>
         </div>
     </div>

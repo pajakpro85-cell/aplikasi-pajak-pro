@@ -35,7 +35,7 @@
                 </div>
 
                 {{-- ================= CARD UTAMA ================= --}}
-                <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-2xl" @click.away="closeAll()">
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-3xl" @click.away="closeAll()">
 
                     {{-- Pilih Masa & Tahun Pembukuan --}}
                     <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">PILIH MASA &amp; TAHUN PEMBUKUAN</label>
@@ -78,24 +78,24 @@
 
                     {{-- Format Ekspor --}}
                     <label class="block text-xs font-semibold tracking-wide text-slate-500 mb-2">FORMAT EKSPOR</label>
-                    <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
                         {{-- Card: Rekap Tagihan (CSV/Excel) --}}
                         <button type="button" @click="formatSelected = 'excel'"
-                            class="rounded-xl border-2 px-4 py-6 text-center transition"
+                            class="rounded-xl border-2 px-4 py-5 text-center transition"
                             :class="formatSelected === 'excel' ? 'border-emerald-500' : 'border-slate-200 hover:border-slate-300'"
                             :style="formatSelected === 'excel' ? 'background-color:#ECFDF5' : ''">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto mb-3" :style="formatSelected === 'excel' ? 'color:#059669' : 'color:#0F172A'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
                                 <path d="M14 2v6h6"/>
                             </svg>
-                            <p class="font-bold" :class="formatSelected === 'excel' ? 'text-emerald-700' : 'text-slate-900'">Rekap Tagihan (csv / Excel)</p>
-                            <p class="text-xs mt-1" :class="formatSelected === 'excel' ? 'text-emerald-600' : 'text-slate-400'">Format Rekonsiliasi Financce</p>
+                            <p class="font-bold text-sm" :class="formatSelected === 'excel' ? 'text-emerald-700' : 'text-slate-900'">Rekap Tagihan (CSV / Excel)</p>
+                            <p class="text-xs mt-1" :class="formatSelected === 'excel' ? 'text-emerald-600' : 'text-slate-400'">Format Rekonsiliasi Finance</p>
                         </button>
 
                         {{-- Card: Daftar Tagihan Cetak (PDF) --}}
                         <button type="button" @click="formatSelected = 'pdf'"
-                            class="rounded-xl border-2 px-4 py-6 text-center transition"
+                            class="rounded-xl border-2 px-4 py-5 text-center transition"
                             :class="formatSelected === 'pdf' ? 'border-blue-500' : 'border-slate-200 hover:border-slate-300'"
                             :style="formatSelected === 'pdf' ? 'background-color:#EFF6FF' : ''">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto mb-3" :style="formatSelected === 'pdf' ? 'color:#2563EB' : 'color:#0F172A'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -103,9 +103,55 @@
                                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
                                 <rect x="6" y="14" width="12" height="8"/>
                             </svg>
-                            <p class="font-bold" :class="formatSelected === 'pdf' ? 'text-blue-700' : 'text-slate-900'">Daftar Tagihan Cetak (PDF)</p>
+                            <p class="font-bold text-sm" :class="formatSelected === 'pdf' ? 'text-blue-700' : 'text-slate-900'">Daftar Tagihan Cetak (PDF)</p>
                             <p class="text-xs mt-1" :class="formatSelected === 'pdf' ? 'text-blue-600' : 'text-slate-400'">Lembar Approval / Voucher</p>
                         </button>
+
+                        {{-- Card: Coretax XML --}}
+                        <button type="button" @click="selectXmlFormat()"
+                            class="rounded-xl border-2 px-4 py-5 text-center transition"
+                            :class="formatSelected === 'xml' ? 'border-indigo-500' : 'border-slate-200 hover:border-slate-300'"
+                            :style="formatSelected === 'xml' ? 'background-color:#EEF2FF' : ''">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mx-auto mb-3" :style="formatSelected === 'xml' ? 'color:#4F46E5' : 'color:#0F172A'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+                                <path d="M14 2v6h6"/>
+                                <path d="m10 13-2 2 2 2"/>
+                                <path d="m14 13 2 2-2 2"/>
+                            </svg>
+                            <p class="font-bold text-sm" :class="formatSelected === 'xml' ? 'text-indigo-700' : 'text-slate-900'">Coretax DJP (XML)</p>
+                            <p class="text-xs mt-1" :class="formatSelected === 'xml' ? 'text-indigo-600' : 'text-slate-400'">Unggah Massal BPPU / BPNR</p>
+                        </button>
+                    </div>
+
+                    {{-- Opsi Jenis Dokumen Coretax XML --}}
+                    <div x-show="formatSelected === 'xml'" x-cloak x-transition
+                        class="mb-6 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+                        <label class="block text-xs font-semibold tracking-wide text-indigo-900 mb-2.5">
+                            SKEMA DOKUMEN XML CORETAX DJP
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" @click="xmlJenis = 'bppu'"
+                                class="rounded-lg border px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2"
+                                :class="xmlJenis === 'bppu' ? 'border-indigo-500 bg-white shadow-xs text-indigo-900' : 'border-indigo-200/70 bg-white/60 text-slate-700 hover:bg-white'">
+                                <div>
+                                    <p class="text-xs font-bold">BPPU (BpuBulk)</p>
+                                    <p class="text-[11px] text-slate-500">PPh 23, 4(2), 22, 15 (Dalam Negeri)</p>
+                                </div>
+                                <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700"
+                                    x-text="bppuRows.length + ' data'"></span>
+                            </button>
+
+                            <button type="button" @click="xmlJenis = 'bpnr'"
+                                class="rounded-lg border px-3.5 py-2.5 text-left transition flex items-center justify-between gap-2"
+                                :class="xmlJenis === 'bpnr' ? 'border-indigo-500 bg-white shadow-xs text-indigo-900' : 'border-indigo-200/70 bg-white/60 text-slate-700 hover:bg-white'">
+                                <div>
+                                    <p class="text-xs font-bold">BPNR (BPNRBulk)</p>
+                                    <p class="text-[11px] text-slate-500">PPh Pasal 26 (WPLN / Nonresiden)</p>
+                                </div>
+                                <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700"
+                                    x-text="bpnrRows.length + ' data'"></span>
+                            </button>
+                        </div>
                     </div>
 
                     {{-- Tombol Unduh --}}
@@ -124,7 +170,7 @@
                             </svg>
                         </div>
                         <p class="text-sm text-blue-900 leading-relaxed">
-                            <span class="font-bold">Akurat &amp; Siap Pembukuan</span>: Berkas ekspor memuat rincian lengkap nomor invoice klien, DPP, PPN masukan, tarif PPh, potongan pajak, metode (normal / gross up), dan nilai bersih transfer ke rekening klien.
+                            <span class="font-bold">Akurat &amp; Siap Pembukuan</span>: Berkas ekspor memuat rincian lengkap nomor invoice klien, DPP, PPN masukan, tarif PPh, potongan pajak, metode (normal / gross up), nilai bersih transfer, serta opsi ekspor <span class="font-semibold">XML Coretax (BpuBulk / BPNRBulk)</span> untuk diunggah ke portal Coretax DJP.
                         </p>
                     </div>
 
