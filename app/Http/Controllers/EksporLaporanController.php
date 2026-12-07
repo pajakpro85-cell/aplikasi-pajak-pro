@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Services\CoretaxXmlExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -106,6 +107,13 @@ class EksporLaporanController extends Controller
                 ? $namaBulan[$masaAngka] . ' ' . $tahunAngka
                 : ($masaAngka . '/' . $tahunAngka);
 
+            $kategoriWp = (string) ($inv->vendor?->kategori_wp ?? '');
+            $isBpnr = str_contains(strtolower($kategoriWp), 'wpln')
+                || str_contains(strtolower($kategoriWp), 'luar negeri')
+                || !empty($inv->vendor?->negara_domisili)
+                || str_starts_with((string) $kopCode, '27-')
+                || (int) ($taxObj?->tax_cluster_id ?? 0) === 5;
+
             return [
                 'id'               => $inv->id_invoice,
                 'noInvoice'        => $inv->nomor_invoice ?? '-',
@@ -132,6 +140,7 @@ class EksporLaporanController extends Controller
                 'bersihRaw'        => $bersih,
                 'fasilitasPajak'   => $fasilitas,
                 'status'           => $inv->status_pembayaran ?? '-',
+                'isBpnr'           => $isBpnr,
             ];
         })->values()->toArray();
     }
@@ -174,5 +183,48 @@ class EksporLaporanController extends Controller
         $tanggalCetak = now()->locale('id')->translatedFormat('d F Y');
 
         return view('ekspor-laporan.cetak', compact('invoices', 'buyer', 'masaJudul', 'tanggalCetak'));
+    }
+
+    public function exportXml(Request $request, CoretaxXmlExporter $exporter)
+    {
+        $masaParam = (string) $request->query('masa', '');
+        if (is_numeric($masaParam)) {
+            $masaAngka = (int) $masaParam;
+        } else {
+            preg_match('/Masa\s+(\d+)/i', $masaParam, $matches);
+            $masaAngka = isset($matches[1]) ? (int) $matches[1] : null;
+        }
+
+        $tahun = $request->query('tahun') ? (int) $request->query('tahun') : (int) date('Y');
+        $jenis = strtolower((string) $request->query('jenis', 'bppu')) === 'bpnr' ? 'bpnr' : 'bppu';
+
+        $query = Invoice::with(['vendor', 'invoiceTaxes.taxObject.taxCluster', 'taxObject.taxCluster'])
+            ->orderBy('tanggal_invoice', 'asc');
+
+        if ($masaAngka) {
+            $query->where('masa_pajak', $masaAngka);
+        }
+        if ($tahun) {
+            $query->where('tahun_pajak', $tahun);
+        }
+
+        $invoices = $exporter->filterInvoicesByDocType($query->get(), $jenis);
+
+        if ($invoices->isEmpty()) {
+            return response(
+                'Tidak ada data tagihan yang sesuai untuk format Coretax ' . strtoupper($jenis) . ' pada periode tersebut.',
+                404
+            );
+        }
+
+        $xml = $exporter->buildXml($invoices, $jenis);
+        $prefix = $jenis === 'bpnr' ? 'Coretax-BPNR' : 'Coretax-BPPU';
+        $masaSlug = $masaAngka ? sprintf('Masa-%02d', $masaAngka) : 'Semua-Masa';
+        $filename = "{$prefix}-{$masaSlug}-{$tahun}.xml";
+
+        return response($xml, 200, [
+            'Content-Type'        => 'application/xml; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
     }
 }

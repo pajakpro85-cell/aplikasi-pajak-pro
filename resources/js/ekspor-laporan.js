@@ -17,6 +17,7 @@ document.addEventListener('alpine:init', () => {
             tahunPembukuan: today.getFullYear(),
 
             formatSelected: 'excel',
+            xmlJenis: 'bppu',
 
             open: {
                 masa: false,
@@ -51,12 +52,49 @@ document.addEventListener('alpine:init', () => {
                 );
             },
 
+            get bppuRows() {
+                return this.filteredRows.filter((row) => !row.isBpnr);
+            },
+
+            get bpnrRows() {
+                return this.filteredRows.filter((row) => Boolean(row.isBpnr));
+            },
+
+            selectXmlFormat() {
+                this.formatSelected = 'xml';
+                if (this.bppuRows.length === 0 && this.bpnrRows.length > 0) {
+                    this.xmlJenis = 'bpnr';
+                } else {
+                    this.xmlJenis = 'bppu';
+                }
+            },
+
             unduhLaporan() {
                 if (this.formatSelected === 'excel') {
                     this.downloadCsv();
+                } else if (this.formatSelected === 'xml') {
+                    this.downloadXml();
                 } else {
                     this.bukaCetakPdf();
                 }
+            },
+
+            downloadXml() {
+                const targetRows = this.xmlJenis === 'bpnr' ? this.bpnrRows : this.bppuRows;
+                const labelJenis = this.xmlJenis === 'bpnr' ? 'BPNR (PPh 26 / WPLN)' : 'BPPU (Unifikasi Dalam Negeri)';
+
+                if (targetRows.length === 0) {
+                    alert(`Tidak ada data tagihan ${labelJenis} pada Masa ${this.masaLabelPendek} ${this.tahunPembukuan}.`);
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    masa: String(this.masaSelected || ''),
+                    tahun: String(this.tahunPembukuan || new Date().getFullYear()),
+                    jenis: this.xmlJenis,
+                });
+
+                window.location.href = '/ekspor-laporan/xml?' + params.toString();
             },
 
             downloadCsv() {

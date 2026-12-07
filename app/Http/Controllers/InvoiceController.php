@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\TaxObject;
 use App\Models\Vendor;
+use App\Services\CoretaxXmlExporter;
 use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
@@ -258,5 +259,39 @@ class InvoiceController extends Controller
 
             return back()->with('error', $message);
         }
+    }
+
+    public function exportXml(Request $request, CoretaxXmlExporter $exporter)
+    {
+        $jenis = strtolower((string) $request->query('jenis', 'bppu')) === 'bpnr' ? 'bpnr' : 'bppu';
+        $idsParam = trim((string) $request->query('ids', ''));
+
+        $query = Invoice::with(['vendor', 'invoiceTaxes.taxObject.taxCluster', 'taxObject.taxCluster'])
+            ->orderBy('tanggal_invoice', 'asc');
+
+        if ($idsParam !== '') {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam))));
+            if (!empty($ids)) {
+                $query->whereIn('id_invoice', $ids);
+            }
+        }
+
+        $invoices = $exporter->filterInvoicesByDocType($query->get(), $jenis);
+
+        if ($invoices->isEmpty()) {
+            return response(
+                'Tidak ada data tagihan yang sesuai untuk format Coretax ' . strtoupper($jenis) . '.',
+                404
+            );
+        }
+
+        $xml = $exporter->buildXml($invoices, $jenis);
+        $prefix = $jenis === 'bpnr' ? 'Coretax-BPNR' : 'Coretax-BPPU';
+        $filename = "{$prefix}-Tagihan-" . date('Ymd-His') . '.xml';
+
+        return response($xml, 200, [
+            'Content-Type'        => 'application/xml; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
     }
 }

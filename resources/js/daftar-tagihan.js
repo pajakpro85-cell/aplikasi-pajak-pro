@@ -266,6 +266,7 @@ document.addEventListener('alpine:init', () => {
                 tahun: false,
                 masa: false,
                 status: false,
+                xml: false,
             },
 
             toggle(key) {
@@ -308,6 +309,32 @@ document.addEventListener('alpine:init', () => {
 
             formatIDR(value) {
                 return 'IDR ' + Number(value || 0).toLocaleString('id-ID');
+            },
+
+            get filteredBppuRows() {
+                return this.filteredList.filter((row) => !this.isWplnRow(row) && row.klasterCode !== '26');
+            },
+
+            get filteredBpnrRows() {
+                return this.filteredList.filter((row) => this.isWplnRow(row) || row.klasterCode === '26');
+            },
+
+            exportCoretaxXml(jenis = 'bppu') {
+                const targetRows = jenis === 'bpnr' ? this.filteredBpnrRows : this.filteredBppuRows;
+                const label = jenis === 'bpnr' ? 'BPNR (PPh 26 / WPLN)' : 'BPPU (PPh 23, 4(2), 22, 15)';
+
+                if (targetRows.length === 0) {
+                    alert(`Tidak ada data tagihan ${label} pada filter aktif saat ini.`);
+                    return;
+                }
+
+                const ids = targetRows.map((r) => r.id).filter(Boolean).join(',');
+                const params = new URLSearchParams({
+                    jenis,
+                    ids,
+                });
+
+                window.location.href = '/daftar-tagihan/export-xml?' + params.toString();
             },
 
             // ===================================================================
