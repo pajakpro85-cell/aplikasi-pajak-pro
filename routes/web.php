@@ -38,7 +38,6 @@ Route::post('/simpan-tagihan', [InvoiceController::class, 'store'])
     ->name('tagihan.store');
 
 Route::get('/daftar-tagihan', [InvoiceController::class, 'index'])->name('daftar-tagihan');
-Route::get('/daftar-tagihan/export-xml', [InvoiceController::class, 'exportXml'])->name('daftar-tagihan.export-xml');
 Route::get('/cetak-slip/{id}', function ($id) {
     $invoice = Invoice::with(['vendor', 'taxObject.taxCluster'])
         ->find($id);
