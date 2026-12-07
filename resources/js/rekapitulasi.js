@@ -113,27 +113,40 @@ document.addEventListener('alpine:init', () => {
     };
 
     // 1. TAB OBJEK PAJAK (MASA)
-    Alpine.data('rekapObjekPajakPage', (invoices = []) => ({
-        invoices,
-        masaBulanList: [
-            'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
-            'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
-            'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)',
-        ],
-        tahunList: [2024, 2025, 2026, 2027],
-        masaSelected: 'Agustus (Masa 8)',
-        tahunSelected: 2026,
-        open: { masa: false, tahun: false },
+    Alpine.data('rekapObjekPajakPage', (invoices = []) => {
+        const bulanPendekList = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        ];
+        const now = new Date();
+        const currentMasa = `${bulanPendekList[now.getMonth()]} (Masa ${now.getMonth() + 1})`;
+        const currentYear = now.getFullYear();
+        const maxYear = Math.max(currentYear, 2027);
+        const dynamicYears = [];
+        for (let y = maxYear; y >= 2024; y--) {
+            dynamicYears.push(y);
+        }
 
-        init() {
-            const saved = loadSavedRekapFilter();
-            if (saved?.masaSelected) this.masaSelected = saved.masaSelected;
-            if (saved?.tahunSelected) this.tahunSelected = Number(saved.tahunSelected);
-            saveRekapFilter(this.masaSelected, this.tahunSelected);
+        return {
+            invoices,
+            masaBulanList: [
+                'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
+                'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
+                'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)',
+            ],
+            tahunList: dynamicYears,
+            masaSelected: currentMasa,
+            tahunSelected: currentYear,
+            open: { masa: false, tahun: false },
 
-            this.$watch('masaSelected', (val) => saveRekapFilter(val, this.tahunSelected));
-            this.$watch('tahunSelected', (val) => saveRekapFilter(this.masaSelected, Number(val)));
-        },
+            init() {
+                this.masaSelected = currentMasa;
+                this.tahunSelected = currentYear;
+                saveRekapFilter(this.masaSelected, this.tahunSelected);
+
+                this.$watch('masaSelected', (val) => saveRekapFilter(val, this.tahunSelected));
+                this.$watch('tahunSelected', (val) => saveRekapFilter(this.masaSelected, Number(val)));
+            },
 
         toggle(key) {
             const next = !this.open[key];
@@ -215,7 +228,8 @@ document.addEventListener('alpine:init', () => {
                 transferBersih: formatIDR(g.bersihSum),
             }));
         },
-    }));
+        };
+    });
 
     // 2. TAB KLASTER PPH
     Alpine.data('rekapKlasterPphPage', (invoices = []) => {
@@ -241,7 +255,9 @@ document.addEventListener('alpine:init', () => {
             ],
 
             get periodeLabel() {
-                const bulanPendek = String(this.masaSelected || '').split(' (')[0] || 'Agustus';
+                const now = new Date();
+                const fallbackBulan = months[now.getMonth()];
+                const bulanPendek = String(this.masaSelected || '').split(' (')[0] || fallbackBulan;
                 return `${bulanPendek} ${this.tahunSelected}`;
             },
 
@@ -302,17 +318,29 @@ document.addEventListener('alpine:init', () => {
     // 3. TAB LAWAN TRANSAKSI / KLIEN (YTD)
     Alpine.data('rekapLawanTransaksiPage', (invoices = []) => {
         const saved = loadSavedRekapFilter();
+        const bulanPendekList = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        ];
+        const now = new Date();
+        const currentMasa = `${bulanPendekList[now.getMonth()]} (Masa ${now.getMonth() + 1})`;
+        const currentYear = now.getFullYear();
+        const maxYear = Math.max(currentYear, 2027);
+        const dynamicYears = [];
+        for (let y = maxYear; y >= 2024; y--) {
+            dynamicYears.push(y);
+        }
 
         return {
             invoices,
-            tahunList: [2024, 2025, 2026, 2027],
-            tahunSelected: saved?.tahunSelected ? Number(saved.tahunSelected) : 2026,
+            tahunList: dynamicYears,
+            tahunSelected: saved?.tahunSelected ? Number(saved.tahunSelected) : currentYear,
             open: { tahun: false },
 
             init() {
                 this.$watch('tahunSelected', (val) => {
                     const current = loadSavedRekapFilter() || {};
-                    saveRekapFilter(current.masaSelected || 'Agustus (Masa 8)', Number(val));
+                    saveRekapFilter(current.masaSelected || currentMasa, Number(val));
                 });
             },
 

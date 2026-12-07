@@ -254,19 +254,30 @@
 
     <script>
         document.addEventListener('alpine:init', () => {
-            Alpine.data('dashboardPage', (dbInvoices = [], masaDefault = 'Agustus (Masa 8)', tahunDefault = 2026) => {
+            Alpine.data('dashboardPage', (dbInvoices = [], masaDefault = null, tahunDefault = null) => {
                 const months = [
                     'Januari (Masa 1)', 'Februari (Masa 2)', 'Maret (Masa 3)', 'April (Masa 4)',
                     'Mei (Masa 5)', 'Juni (Masa 6)', 'Juli (Masa 7)', 'Agustus (Masa 8)',
                     'September (Masa 9)', 'Oktober (Masa 10)', 'November (Masa 11)', 'Desember (Masa 12)',
                 ];
 
+                const now = new Date();
+                const bulanSekarangIdx = now.getMonth(); // 0 = Januari, 11 = Desember
+                const tahunSekarang = now.getFullYear();
+                const bulanSekarangLabel = months[bulanSekarangIdx] || 'Januari (Masa 1)';
+
+                const initialMonth = (masaDefault && months.includes(masaDefault))
+                    ? masaDefault
+                    : bulanSekarangLabel;
+
+                const initialYear = Number(tahunDefault) || tahunSekarang;
+
                 return {
                     invoices: Array.isArray(dbInvoices) ? dbInvoices : [],
                     months,
                     years: [2024, 2025, 2026, 2027],
-                    selectedMonth: months.includes(masaDefault) ? masaDefault : 'Agustus (Masa 8)',
-                    selectedYear: Number(tahunDefault) || 2026,
+                    selectedMonth: initialMonth,
+                    selectedYear: initialYear,
                     monthOpen: false,
                     yearOpen: false,
 

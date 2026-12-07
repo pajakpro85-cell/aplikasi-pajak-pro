@@ -156,12 +156,30 @@ class DashboardController extends Controller
             ->values()
             ->toArray();
 
-        $masaDefaultLabel = $namaBulan[$masaAngka] ?? 'Agustus (Masa 8)';
+        $masaAngka = (int) ($request->input('masa') ?: now()->month);
+$tahun     = (int) ($request->input('tahun') ?: now()->year);
 
-        return view('dashboard.index', [
-            'invoices'       => $yearInvoices,
-            'masaDefault'    => $masaDefaultLabel,
-            'tahunDefault'   => $tahun,
-        ]);
+$namaBulan = [
+    1  => 'Januari (Masa 1)',
+    2  => 'Februari (Masa 2)',
+    3  => 'Maret (Masa 3)',
+    4  => 'April (Masa 4)',
+    5  => 'Mei (Masa 5)',
+    6  => 'Juni (Masa 6)',
+    7  => 'Juli (Masa 7)',
+    8  => 'Agustus (Masa 8)',
+    9  => 'September (Masa 9)',
+    10 => 'Oktober (Masa 10)',
+    11 => 'November (Masa 11)',
+    12 => 'Desember (Masa 12)',
+];
+
+$masaDefaultLabel = $namaBulan[$masaAngka] ?? $namaBulan[(int) now()->month] ?? 'Januari (Masa 1)';
+
+return view('dashboard.index', [
+    'invoices'     => $yearInvoices,
+    'masaDefault'  => $masaDefaultLabel,
+    'tahunDefault' => $tahun,
+]);
     }
 }
